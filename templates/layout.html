@@ -16,7 +16,7 @@
 
     {% if p.is_staff() %}
     <nav class="menu">
-      <a href="/"{% if p.active == "dashboard" %} aria-current="page"{% endif %}>{{ p.t("nav.dashboard") }}</a>
+      <a href="/dashboard"{% if p.active == "dashboard" %} aria-current="page"{% endif %}>{{ p.t("nav.dashboard") }}</a>
       <a href="/attendance"{% if p.active == "attendance" %} aria-current="page"{% endif %}>{{ p.t("nav.attendance") }}</a>
       <a href="/students"{% if p.active == "students" %} aria-current="page"{% endif %}>{{ p.t("nav.students") }}</a>
       <a href="/money"{% if p.active == "money" %} aria-current="page"{% endif %}>{{ p.t("nav.money") }}</a>

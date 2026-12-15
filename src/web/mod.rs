@@ -12,6 +12,7 @@ mod money;
 mod program;
 mod reports;
 mod settings;
+mod site;
 mod students;
 mod telegram;
 
@@ -32,6 +33,8 @@ mod phase5_tests;
 mod phase6_tests;
 #[cfg(test)]
 mod phase7_tests;
+#[cfg(test)]
+mod site_tests;
 
 use std::borrow::Borrow;
 
@@ -57,7 +60,9 @@ use time::Date;
 
 pub fn app(state: AppState) -> Router {
     Router::new()
-        .route("/", get(dashboard::show))
+        .route("/", get(site::home))
+        .route("/dashboard", get(dashboard::show))
+        .route("/settings/website", get(site::settings).post(site::save))
         .route("/setup", get(login::setup_form).post(login::setup_submit))
         .route("/login", get(login::login_form).post(login::login_submit))
         .route("/logout", post(login::logout))

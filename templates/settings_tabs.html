@@ -1,5 +1,6 @@
 <nav class="tabs" aria-label="{{ p.t("settings.title") }}">
   <a href="/settings"{% if tab == "general" %} aria-current="page"{% endif %}>{{ p.t("settings.tab_general") }}</a>
+  <a href="/settings/website"{% if tab == "website" %} aria-current="page"{% endif %}>{{ p.t("settings.tab_website") }}</a>
   <a href="/settings/courses"{% if tab == "courses" %} aria-current="page"{% endif %}>{{ p.t("settings.tab_courses") }}</a>
   <a href="/settings/rooms"{% if tab == "rooms" %} aria-current="page"{% endif %}>{{ p.t("settings.tab_rooms") }}</a>
   <a href="/settings/teachers"{% if tab == "teachers" %} aria-current="page"{% endif %}>{{ p.t("settings.tab_teachers") }}</a>

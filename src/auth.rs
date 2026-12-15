@@ -49,7 +49,7 @@ impl Role {
     pub fn home(self) -> &'static str {
         match self {
             Role::Teacher => "/t",
-            Role::Owner | Role::Reception => "/",
+            Role::Owner | Role::Reception => "/dashboard",
         }
     }
 }

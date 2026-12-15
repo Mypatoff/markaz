@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("settings.tab_website") }}{% endblock %}
+{% block content %}
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+{% include "notice.html" %}
+<section class="card narrow-left">
+  <div class="card-head">
+    <h2>{{ p.t("settings.tab_website") }}</h2>
+    <a class="button" href="/">{{ p.t("site.open") }}</a>
+  </div>
+  <p class="muted small">{{ p.t("site.settings_hint") }}</p>
+  {% include "errors.html" %}
+  <form method="post" action="/settings/website" class="form">
+    <label class="check"><input type="checkbox" name="published"{% if site.published %} checked{% endif %}> {{ p.t("site.published") }}</label>
+    <label>{{ p.t("site.tagline") }}
+      <input name="tagline" value="{{ site.tagline }}" maxlength="150" placeholder="{{ p.t("site.default_tagline") }}">
+    </label>
+    <label>{{ p.t("site.about_field") }}
+      <textarea name="about" rows="5" maxlength="2000">{{ site.about }}</textarea>
+    </label>
+    <label>{{ p.t("site.address") }}
+      <input name="address" value="{{ site.address }}" maxlength="200" placeholder="{{ p.t("site.address_example") }}">
+    </label>
+    <label>{{ p.t("site.map_url") }}
+      <input name="map_url" value="{{ site.map_url }}" maxlength="300" placeholder="https://maps.app.goo.gl/...">
+      <small>{{ p.t("site.map_hint") }}</small>
+    </label>
+    <label>{{ p.t("site.phones") }}
+      <textarea name="phones" rows="2" placeholder="+998 90 123 45 67">{{ site.phones }}</textarea>
+      <small>{{ p.t("site.phones_hint") }}</small>
+    </label>
+    <label>{{ p.t("site.hours") }}
+      <textarea name="hours" rows="2" maxlength="200" placeholder="{{ p.t("site.hours_example") }}">{{ site.hours }}</textarea>
+    </label>
+    <div class="two">
+      <label>Telegram<input name="telegram_url" value="{{ site.telegram_url }}" placeholder="https://t.me/..."></label>
+      <label>Instagram<input name="instagram_url" value="{{ site.instagram_url }}" placeholder="https://instagram.com/..."></label>
+    </div>
+    <fieldset>
+      <legend>{{ p.t("site.show") }}</legend>
+      <label class="check"><input type="checkbox" name="show_stats"{% if site.show_stats %} checked{% endif %}> {{ p.t("site.show_stats") }}</label>
+      <label class="check"><input type="checkbox" name="show_prices"{% if site.show_prices %} checked{% endif %}> {{ p.t("site.show_prices") }}</label>
+      <label class="check"><input type="checkbox" name="show_teachers"{% if site.show_teachers %} checked{% endif %}> {{ p.t("site.show_teachers") }}</label>
+    </fieldset>
+    <div><button type="submit" class="primary">{{ p.t("common.save") }}</button></div>
+  </form>
+</section>
+{% endblock %}

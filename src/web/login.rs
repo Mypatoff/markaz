@@ -136,7 +136,7 @@ pub async fn setup_submit(
 
     tracing::info!("first-run setup done, owner {login:?}");
     let jar = jar.add(auth::session_cookie(token));
-    Ok((jar, Redirect::to("/")).into_response())
+    Ok((jar, Redirect::to("/dashboard")).into_response())
 }
 
 // ---------------------------------------------------------------------------------- login

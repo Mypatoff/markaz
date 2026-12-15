@@ -1,0 +1,385 @@
+//! The centre's public website at "/": what it teaches, live numbers, where it is and how to reach
+//! it. Visitors see "Login" in the corner; logged-in staff see "Dashboard" (teachers: "My lessons").
+//! The owner writes the texts and chooses what is shown on Settings > Website.
+
+use askama::Template;
+use axum::extract::{Form, Query, State};
+use axum::response::{IntoResponse, Redirect, Response};
+use axum_extra::extract::cookie::CookieJar;
+use serde::Deserialize;
+
+use super::{Notice, NoticeQuery, Page, optional_user, redirect_ok, render, ticked};
+use crate::auth::{CurrentUser, RequireOwner, Role};
+use crate::error::AppResult;
+use crate::i18n::{self, Lang};
+use crate::state::AppState;
+use crate::store::groups::{Filter, GroupStatus};
+use crate::store::website::Website;
+use crate::{audit, format, store};
+
+// ---------------------------------------------------------------------------------- the public page
+
+/// One group of a course, as the website shows it.
+pub struct SiteGroup {
+    pub days: String,
+    pub time: String,
+    pub teacher: String,
+}
+
+pub struct SiteCourse {
+    pub name: String,
+    pub price: i64,
+    pub groups: Vec<SiteGroup>,
+}
+
+pub struct SiteTeacher {
+    pub name: String,
+    pub courses: String,
+}
+
+/// The live numbers in the "about us" strip.
+pub struct Stats {
+    pub students: i64,
+    pub groups: usize,
+    pub teachers: usize,
+    pub courses: usize,
+}
+
+#[derive(Template)]
+#[template(path = "public/home.html")]
+struct HomePage {
+    p: Page,
+    site: Website,
+    stats: Stats,
+    courses: Vec<SiteCourse>,
+    teachers: Vec<SiteTeacher>,
+    /// Where "Open in the map" goes (the owner's link, or a search for the address).
+    map_link: Option<String>,
+    phones: Vec<PhoneLink>,
+}
+
+/// A phone number as written, and its `tel:` address.
+pub struct PhoneLink {
+    pub text: String,
+    pub href: String,
+}
+
+impl HomePage {
+    /// The corner button: "Dashboard" for the desk, "My lessons" for teachers, else "Login".
+    fn account_link(&self) -> (&'static str, &'static str) {
+        match self.p.user.as_ref().map(|u| u.role) {
+            Some(Role::Owner | Role::Reception) => ("/dashboard", self.p.t("site.dashboard")),
+            Some(Role::Teacher) => ("/t", self.p.t("site.my_lessons")),
+            None => ("/login", self.p.t("login.submit")),
+        }
+    }
+
+    fn account_href(&self) -> &'static str {
+        self.account_link().0
+    }
+
+    fn account_label(&self) -> &'static str {
+        self.account_link().1
+    }
+
+    fn has_contacts(&self) -> bool {
+        !self.site.address.is_empty()
+            || !self.phones.is_empty()
+            || !self.site.hours.is_empty()
+            || !self.site.telegram_url.is_empty()
+            || !self.site.instagram_url.is_empty()
+    }
+}
+
+/// `+998 90 123-45-67` -> `+998901234567`, for `tel:` links.
+fn tel_href(phone: &str) -> String {
+    phone
+        .chars()
+        .filter(|c| c.is_ascii_digit() || *c == '+')
+        .collect()
+}
+
+/// Percent-encodes text for a URL query (`Tashkent, Chilonzor 5` -> `Tashkent%2C%20Chilonzor%205`).
+fn query_encode(text: &str) -> String {
+    let mut out = String::new();
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+pub async fn home(State(state): State<AppState>, jar: CookieJar) -> AppResult<Response> {
+    // Before the first-run setup there is no centre to show.
+    if store::settings::get(&state.db).await?.is_none() {
+        return Ok(Redirect::to("/setup").into_response());
+    }
+    let user = optional_user(&state, &jar).await?;
+    let site = store::website::get(&state.db).await?;
+    if !site.published && user.is_none() {
+        return Ok(Redirect::to("/login").into_response());
+    }
+    let p = match &user {
+        Some(user) => Page::for_user(&state, user, "", "/").await?,
+        None => Page::public(&state, &jar, "/").await?,
+    };
+
+    let filter = Filter {
+        status: Some(GroupStatus::Active),
+        ..Filter::default()
+    };
+    let mut groups = store::groups::list(&state.db, &filter, p.today).await?;
+    groups.retain(|g| g.end_date.is_none_or(|end| end >= p.today));
+    groups.sort_by_key(|g| g.start_minute);
+    let courses: Vec<SiteCourse> = store::courses::list(&state.db)
+        .await?
+        .into_iter()
+        .filter(|c| c.active)
+        .map(|c| SiteCourse {
+            groups: groups
+                .iter()
+                .filter(|g| g.course_id == c.id)
+                .map(|g| SiteGroup {
+                    days: p.days(&g.weekdays),
+                    time: p.time_range(&g.start_minute, &g.length_minutes),
+                    teacher: g.teacher_name.clone(),
+                })
+                .collect(),
+            name: c.name,
+            price: c.default_price,
+        })
+        .collect();
+    let teachers: Vec<SiteTeacher> = store::teachers::list(&state.db)
+        .await?
+        .into_iter()
+        .filter(|t| t.active)
+        .map(|t| {
+            let mut taught: Vec<&str> = groups
+                .iter()
+                .filter(|g| g.teacher_id == t.id)
+                .map(|g| g.course_name.as_str())
+                .collect();
+            taught.sort();
+            taught.dedup();
+            SiteTeacher {
+                courses: taught.join(", "),
+                name: t.full_name,
+            }
+        })
+        .collect();
+    let stats = Stats {
+        students: store::reports::active_students_on(&state.db, p.today).await?,
+        groups: groups.len(),
+        teachers: teachers.iter().filter(|t| !t.courses.is_empty()).count(),
+        courses: courses.len(),
+    };
+    let map_link = if !site.map_url.is_empty() {
+        Some(site.map_url.clone())
+    } else if !site.address.is_empty() {
+        Some(format!(
+            "https://www.google.com/maps/search/?api=1&query={}",
+            query_encode(&format!("{}, {}", p.centre, site.address))
+        ))
+    } else {
+        None
+    };
+    let phones = site
+        .phone_list()
+        .into_iter()
+        .map(|text| PhoneLink {
+            href: format!("tel:{}", tel_href(text)),
+            text: text.to_owned(),
+        })
+        .collect();
+    render(HomePage {
+        p,
+        site,
+        stats,
+        courses,
+        teachers,
+        map_link,
+        phones,
+    })
+}
+
+// ---------------------------------------------------------------------------------- Settings > Website
+
+#[derive(Deserialize, Default)]
+pub struct WebsiteForm {
+    #[serde(default)]
+    published: Option<String>,
+    #[serde(default)]
+    tagline: String,
+    #[serde(default)]
+    about: String,
+    #[serde(default)]
+    address: String,
+    #[serde(default)]
+    map_url: String,
+    #[serde(default)]
+    phones: String,
+    #[serde(default)]
+    hours: String,
+    #[serde(default)]
+    telegram_url: String,
+    #[serde(default)]
+    instagram_url: String,
+    #[serde(default)]
+    show_stats: Option<String>,
+    #[serde(default)]
+    show_prices: Option<String>,
+    #[serde(default)]
+    show_teachers: Option<String>,
+}
+
+#[derive(Template)]
+#[template(path = "centre/website.html")]
+struct WebsitePage {
+    p: Page,
+    tab: &'static str,
+    site: Website,
+    errors: Vec<String>,
+    notice: Option<Notice>,
+}
+
+async fn website_page(
+    state: &AppState,
+    user: &CurrentUser,
+    site: Website,
+    errors: Vec<String>,
+    notice: Option<Notice>,
+) -> AppResult<Response> {
+    let p = Page::for_user(state, user, "settings", "/settings/website").await?;
+    render(WebsitePage {
+        p,
+        tab: "website",
+        site,
+        errors,
+        notice,
+    })
+}
+
+pub async fn settings(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+    Query(query): Query<NoticeQuery>,
+) -> AppResult<Response> {
+    let site = store::website::get(&state.db).await?;
+    let notice = query.notice(user.language);
+    website_page(&state, &user, site, vec![], notice).await
+}
+
+/// A link the owner typed: empty, or `https://...` (no other kinds of links on the public page).
+fn check_link(text: &str) -> Option<String> {
+    let text = text.trim();
+    (text.is_empty()
+        || (text.starts_with("https://")
+            && text.len() <= 300
+            && !text.contains(char::is_whitespace)))
+    .then(|| text.to_owned())
+}
+
+fn limited(text: &str, max: usize, errors: &mut Vec<String>, lang: Lang) -> String {
+    let text = text.trim();
+    if text.chars().count() > max {
+        let message = i18n::get(lang, "common.err_too_long").to_owned();
+        if !errors.contains(&message) {
+            errors.push(message);
+        }
+    }
+    text.chars().take(max).collect()
+}
+
+pub async fn save(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+    Form(form): Form<WebsiteForm>,
+) -> AppResult<Response> {
+    let lang = user.language;
+    let mut errors = vec![];
+    let mut links = vec![];
+    for text in [&form.map_url, &form.telegram_url, &form.instagram_url] {
+        match check_link(text) {
+            Some(link) => links.push(link),
+            None => {
+                links.push(text.trim().to_owned());
+                let message = i18n::get(lang, "site.err_link").to_owned();
+                if !errors.contains(&message) {
+                    errors.push(message);
+                }
+            }
+        }
+    }
+    let phones: Vec<String> = form
+        .phones
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(str::to_owned)
+        .collect();
+    if phones.len() > 5 || phones.iter().any(|ph| format::clean_phone(ph).is_none()) {
+        errors.push(i18n::get(lang, "common.err_phone").to_owned());
+    }
+    let site = Website {
+        published: ticked(&form.published),
+        tagline: limited(&form.tagline, 150, &mut errors, lang),
+        about: limited(&form.about, 2000, &mut errors, lang),
+        address: limited(&form.address, 200, &mut errors, lang),
+        map_url: links[0].clone(),
+        phones: phones.join("\n"),
+        hours: limited(&form.hours, 200, &mut errors, lang),
+        telegram_url: links[1].clone(),
+        instagram_url: links[2].clone(),
+        show_stats: ticked(&form.show_stats),
+        show_prices: ticked(&form.show_prices),
+        show_teachers: ticked(&form.show_teachers),
+    };
+    if !errors.is_empty() {
+        return website_page(&state, &user, site, errors, None).await;
+    }
+    store::website::save(&state.db, &site).await?;
+    let details = if site.published {
+        "published"
+    } else {
+        "hidden"
+    };
+    audit::record(
+        &state.db,
+        state.now_unix(),
+        Some(user.id),
+        "website.saved",
+        details,
+    )
+    .await?;
+    Ok(redirect_ok("/settings/website", "saved"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn links_must_be_https() {
+        assert_eq!(check_link(""), Some(String::new()));
+        assert_eq!(
+            check_link(" https://t.me/ziyo "),
+            Some("https://t.me/ziyo".to_owned())
+        );
+        assert_eq!(check_link("http://t.me/ziyo"), None);
+        assert_eq!(check_link("javascript:alert(1)"), None);
+        assert_eq!(check_link("https://a b"), None);
+    }
+
+    #[test]
+    fn phone_and_map_links() {
+        assert_eq!(tel_href("+998 90 123-45-67"), "+998901234567");
+        assert_eq!(
+            query_encode("Toshkent, Chilonzor 5"),
+            "Toshkent%2C%20Chilonzor%205"
+        );
+        assert_eq!(query_encode("o'quv"), "o%27quv");
+    }
+}

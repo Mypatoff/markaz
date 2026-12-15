@@ -9,7 +9,7 @@ use crate::testing::{OWNER_PASSWORD, TestApp};
 #[tokio::test]
 async fn a_fresh_app_sends_everyone_to_setup() {
     let app = TestApp::new().await;
-    let home = app.get("/", None).await;
+    let home = app.get("/dashboard", None).await;
     assert_eq!(home.status, StatusCode::SEE_OTHER);
     assert_eq!(home.location(), "/login");
     let login = app.get("/login", None).await;
@@ -22,7 +22,7 @@ async fn a_fresh_app_sends_everyone_to_setup() {
 #[tokio::test]
 async fn setup_creates_the_owner_and_logs_them_in() {
     let (app, cookie) = TestApp::with_owner().await;
-    let home = app.get("/", Some(&cookie)).await;
+    let home = app.get("/dashboard", Some(&cookie)).await;
     assert_eq!(home.status, StatusCode::OK);
     assert!(home.body.contains("Welcome, Owner Person"), "{}", home.body);
     assert!(home.body.contains("Ziyo"));
@@ -105,7 +105,10 @@ async fn login_works_ignores_case_and_rejects_wrong_passwords() {
     assert!(unknown.body.contains("Wrong login or password."));
 
     let cookie = app.login("OWNER", OWNER_PASSWORD).await;
-    assert_eq!(app.get("/", Some(&cookie)).await.status, StatusCode::OK);
+    assert_eq!(
+        app.get("/dashboard", Some(&cookie)).await.status,
+        StatusCode::OK
+    );
 }
 
 #[tokio::test]
@@ -167,9 +170,12 @@ async fn each_role_lands_on_its_own_start_page() {
     let reception = app.login("desk", "secret1").await;
 
     // Teachers are sent from the desk start page to their phone page.
-    assert_eq!(app.get("/", Some(&teacher)).await.location(), "/t");
+    assert_eq!(app.get("/dashboard", Some(&teacher)).await.location(), "/t");
     assert_eq!(app.get("/t", Some(&teacher)).await.status, StatusCode::OK);
-    assert_eq!(app.get("/", Some(&reception)).await.status, StatusCode::OK);
+    assert_eq!(
+        app.get("/dashboard", Some(&reception)).await.status,
+        StatusCode::OK
+    );
 
     // Settings: owner only.
     assert_eq!(
@@ -218,19 +224,25 @@ async fn logging_out_ends_the_session() {
     let (app, cookie) = TestApp::with_owner().await;
     let response = app.post("/logout", &[], Some(&cookie)).await;
     assert_eq!(response.location(), "/login");
-    assert_eq!(app.get("/", Some(&cookie)).await.location(), "/login");
+    assert_eq!(
+        app.get("/dashboard", Some(&cookie)).await.location(),
+        "/login"
+    );
 }
 
 #[tokio::test]
 async fn a_made_up_or_expired_cookie_does_not_work() {
     let (app, cookie) = TestApp::with_owner().await;
     let fake = "markaz_session=0000";
-    assert_eq!(app.get("/", Some(fake)).await.location(), "/login");
+    assert_eq!(app.get("/dashboard", Some(fake)).await.location(), "/login");
     sqlx::query("UPDATE sessions SET expires_at = 0")
         .execute(&app.state.db)
         .await
         .unwrap();
-    assert_eq!(app.get("/", Some(&cookie)).await.location(), "/login");
+    assert_eq!(
+        app.get("/dashboard", Some(&cookie)).await.location(),
+        "/login"
+    );
 }
 
 #[tokio::test]
@@ -241,7 +253,10 @@ async fn forms_sent_from_another_site_are_refused() {
         .await;
     assert_eq!(response.status, StatusCode::FORBIDDEN);
     // Still logged in.
-    assert_eq!(app.get("/", Some(&cookie)).await.status, StatusCode::OK);
+    assert_eq!(
+        app.get("/dashboard", Some(&cookie)).await.status,
+        StatusCode::OK
+    );
 }
 
 #[tokio::test]
@@ -256,7 +271,7 @@ async fn the_language_switch_is_saved_with_the_user() {
         .await;
     assert_eq!(response.location(), "/account");
     // The cookie alone is not sent here: the saved user language must be enough.
-    let home = app.get("/", Some(&cookie)).await;
+    let home = app.get("/dashboard", Some(&cookie)).await;
     assert!(home.body.contains("Главная"), "{}", home.body);
     assert!(home.body.contains("lang=\"ru\""));
 }
@@ -272,7 +287,7 @@ async fn the_language_picked_before_login_is_kept() {
         )
         .await;
     let cookie = response.session_cookie().unwrap();
-    let home = app.get("/", Some(&cookie)).await;
+    let home = app.get("/dashboard", Some(&cookie)).await;
     assert!(home.body.contains("Bosh sahifa"), "{}", home.body);
 }
 
@@ -349,8 +364,14 @@ async fn changing_the_password_logs_out_other_devices() {
         )
         .await;
     assert_eq!(ok.location(), "/account?saved=1");
-    assert_eq!(app.get("/", Some(&desk)).await.status, StatusCode::OK);
-    assert_eq!(app.get("/", Some(&phone)).await.location(), "/login");
+    assert_eq!(
+        app.get("/dashboard", Some(&desk)).await.status,
+        StatusCode::OK
+    );
+    assert_eq!(
+        app.get("/dashboard", Some(&phone)).await.location(),
+        "/login"
+    );
     app.login("owner", "newpass1").await;
 }
 

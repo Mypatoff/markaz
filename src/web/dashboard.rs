@@ -54,7 +54,7 @@ pub async fn show(State(state): State<AppState>, user: CurrentUser) -> AppResult
     if user.role == Role::Teacher {
         return Ok(Redirect::to("/t").into_response());
     }
-    let p = Page::for_user(&state, &user, "dashboard", "/").await?;
+    let p = Page::for_user(&state, &user, "dashboard", "/dashboard").await?;
     let today = p.today;
     money::ensure_charges(&state.db, today, state.now_unix()).await?;
 

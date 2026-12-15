@@ -4,6 +4,20 @@ Markaz (working name) manages a private learning centre (o'quv markaz): students
 the weekly timetable, attendance and monthly fees. It runs on one PC at reception; teachers use it from
 their phones over the centre's Wi-Fi. It works without the internet.
 
+## 0. The centre's website
+
+- The program's address (`/`) is the centre's public website: its name and a short description, an
+  "about us" text, the courses with their groups' days and times, live numbers (students in groups,
+  courses, groups, teachers), the address with an "Open in the map" link, phone numbers (tap to call),
+  opening hours, and Telegram / Instagram links. It never shows students' names.
+- The owner writes it on Settings > Website and chooses what it shows. Prices and teachers' names are
+  off until the owner turns them on. Links must be `https://`. The site can be hidden: visitors who are
+  not logged in then go to the login page.
+- Its top-right button is "Login" for visitors, "Dashboard" (`/dashboard`, the start page of the desk)
+  for the owner and reception, and "My lessons" (`/t`) for teachers. Logging in takes the owner and
+  reception to the dashboard.
+- Before the first-run setup, `/` leads to the setup.
+
 ## 1. Users and roles
 
 | Role | Where | Can do |

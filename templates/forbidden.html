@@ -4,6 +4,6 @@
 <section class="card narrow">
   <h1>{{ p.t("forbidden.title") }}</h1>
   <p class="muted">{{ p.t("forbidden.text") }}</p>
-  <p><a class="button" href="/">{{ p.t("common.home") }}</a></p>
+  <p><a class="button" href="{% if p.is_staff() %}/dashboard{% else if p.is_teacher() %}/t{% else %}/{% endif %}">{{ p.t("common.home") }}</a></p>
 </section>
 {% endblock %}

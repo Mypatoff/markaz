@@ -87,7 +87,10 @@ mod tests {
         assert!(!dir.path().join(RESET_FILE).exists(), "the file is deleted");
         assert!(!dir.path().join(NEW_PASSWORD_FILE).exists());
         // Old sessions and the old password no longer work; the new one does.
-        assert_eq!(app.get("/", Some(&cookie)).await.location(), "/login");
+        assert_eq!(
+            app.get("/dashboard", Some(&cookie)).await.location(),
+            "/login"
+        );
         let old = app
             .post(
                 "/login",

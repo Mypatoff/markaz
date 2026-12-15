@@ -19,7 +19,8 @@ cargo run
 ```
 
 It prints the address (http://127.0.0.1:8090) and opens it in the browser. The first start asks
-for the centre's name and creates the owner's account.
+for the centre's name and creates the owner's account. After that, the address shows the centre's
+public website (written on Settings > Website); log in from its corner and press "Dashboard".
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

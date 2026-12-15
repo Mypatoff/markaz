@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="{{ p.lang.code() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ p.centre }}{% if !site.tagline.is_empty() %} &middot; {{ site.tagline }}{% endif %}</title>
+  {% if !site.tagline.is_empty() %}<meta name="description" content="{{ site.tagline }}">{% endif %}
+  <link rel="stylesheet" href="/static/style.css?v={{ p.version() }}">
+  <link rel="icon" href="/static/icon.svg?v={{ p.version() }}" type="image/svg+xml">
+</head>
+<body class="site">
+  <header class="site-head">
+    <a class="brand" href="/">
+      <img src="/static/icon.svg?v={{ p.version() }}" alt="" width="32" height="32">
+      <span>{{ p.centre }}</span>
+    </a>
+    <nav class="site-nav">
+      <a href="#courses">{{ p.t("site.nav_courses") }}</a>
+      {% if !site.about.is_empty() %}<a href="#about">{{ p.t("site.nav_about") }}</a>{% endif %}
+      {% if has_contacts() %}<a href="#contacts">{{ p.t("site.nav_contacts") }}</a>{% endif %}
+    </nav>
+    <div class="site-head-right">
+      <form method="post" action="/lang" class="lang" aria-label="{{ p.t("lang.switch") }}">
+        <input type="hidden" name="back" value="/">
+        {% for o in p.lang_options() %}
+        <button type="submit" name="lang" value="{{ o.code }}" title="{{ o.name }}"{% if o.current %} aria-pressed="true"{% endif %}>{{ o.code|upper }}</button>
+        {% endfor %}
+      </form>
+      <a class="button primary" href="{{ account_href() }}">{{ account_label() }}</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <h1>{{ p.centre }}</h1>
+      <p class="hero-tagline">{% if site.tagline.is_empty() %}{{ p.t("site.default_tagline") }}{% else %}{{ site.tagline }}{% endif %}</p>
+      <div class="buttons">
+        <a class="button primary big" href="#courses">{{ p.t("site.see_courses") }}</a>
+        {% if let Some(phone) = phones.first() %}<a class="button big" href="{{ phone.href }}">{{ p.t("site.call") }}: {{ phone.text }}</a>{% endif %}
+        {% if !site.telegram_url.is_empty() %}<a class="button big" href="{{ site.telegram_url }}" rel="noopener noreferrer">Telegram</a>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  {% if site.show_stats %}
+  <section class="site-stats" aria-label="{{ p.t("site.in_numbers") }}">
+    <div><strong>{{ stats.students }}</strong><span>{{ p.t("site.stat_students") }}</span></div>
+    <div><strong>{{ stats.courses }}</strong><span>{{ p.t("site.stat_courses") }}</span></div>
+    <div><strong>{{ stats.groups }}</strong><span>{{ p.t("site.stat_groups") }}</span></div>
+    <div><strong>{{ stats.teachers }}</strong><span>{{ p.t("site.stat_teachers") }}</span></div>
+  </section>
+  {% endif %}
+
+  <main class="site-main">
+    {% if !site.about.is_empty() %}
+    <section id="about" class="site-section">
+      <h2>{{ p.t("site.nav_about") }}</h2>
+      <p class="pre about">{{ site.about }}</p>
+    </section>
+    {% endif %}
+
+    <section id="courses" class="site-section">
+      <h2>{{ p.t("site.nav_courses") }}</h2>
+      {% if courses.is_empty() %}
+      <p class="muted">{{ p.t("site.no_courses") }}</p>
+      {% else %}
+      <div class="course-grid">
+        {% for c in courses %}
+        <article class="course-card">
+          <h3>{{ c.name }}</h3>
+          {% if site.show_prices %}<p class="course-price">{{ p.money(c.price) }} <small>/ {{ p.t("site.per_month") }}</small></p>{% endif %}
+          {% if c.groups.is_empty() %}
+          <p class="muted small">{{ p.t("site.groups_forming") }}</p>
+          {% else %}
+          <ul class="course-groups">
+            {% for g in c.groups %}
+            <li><span>{{ g.days }}</span> <strong>{{ g.time }}</strong>{% if site.show_teachers %}<small>{{ g.teacher }}</small>{% endif %}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
+    {% if site.show_teachers && !teachers.is_empty() %}
+    <section id="teachers" class="site-section">
+      <h2>{{ p.t("site.teachers") }}</h2>
+      <div class="teacher-grid">
+        {% for t in teachers %}
+        <div class="teacher-card">
+          <span class="avatar" aria-hidden="true">{{ t.name.chars().next().unwrap_or('?') }}</span>
+          <div><strong>{{ t.name }}</strong>{% if !t.courses.is_empty() %}<small>{{ t.courses }}</small>{% endif %}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if has_contacts() %}
+    <section id="contacts" class="site-section contacts">
+      <h2>{{ p.t("site.nav_contacts") }}</h2>
+      <div class="contact-grid">
+        {% if !site.address.is_empty() %}
+        <div class="contact-card">
+          <h3>{{ p.t("site.address") }}</h3>
+          <p>{{ site.address }}</p>
+          {% if let Some(link) = map_link %}<a class="button" href="{{ link }}" rel="noopener noreferrer">{{ p.t("site.open_map") }}</a>{% endif %}
+        </div>
+        {% endif %}
+        {% if !phones.is_empty() || !site.hours.is_empty() %}
+        <div class="contact-card">
+          {% if !phones.is_empty() %}
+          <h3>{{ p.t("site.phones") }}</h3>
+          {% for ph in phones %}<p><a href="{{ ph.href }}">{{ ph.text }}</a></p>{% endfor %}
+          {% endif %}
+          {% if !site.hours.is_empty() %}<h3>{{ p.t("site.hours") }}</h3><p class="pre">{{ site.hours }}</p>{% endif %}
+        </div>
+        {% endif %}
+        {% if !site.telegram_url.is_empty() || !site.instagram_url.is_empty() %}
+        <div class="contact-card">
+          <h3>{{ p.t("site.follow") }}</h3>
+          {% if !site.telegram_url.is_empty() %}<p><a href="{{ site.telegram_url }}" rel="noopener noreferrer">Telegram</a></p>{% endif %}
+          {% if !site.instagram_url.is_empty() %}<p><a href="{{ site.instagram_url }}" rel="noopener noreferrer">Instagram</a></p>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </main>
+
+  <footer class="site-foot">
+    <span>&copy; {{ p.today.year() }} {{ p.centre }}</span>
+    <a href="{{ account_href() }}">{{ account_label() }}</a>
+  </footer>
+</body>
+</html>

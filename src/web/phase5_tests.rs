@@ -212,7 +212,7 @@ async fn income_and_teacher_pay_for_the_month() {
 async fn the_dashboard_shows_today_and_money() {
     let c = centre().await;
     c.pay(c.ali, "150000").await;
-    let owner = c.app.get("/", Some(&c.owner)).await;
+    let owner = c.app.get("/dashboard", Some(&c.owner)).await;
     assert!(owner.body.contains("Cash today"));
     assert!(owner.body.contains("150\u{a0}000"));
     assert!(
@@ -220,7 +220,7 @@ async fn the_dashboard_shows_today_and_money() {
         "the owner sees income"
     );
     assert!(owner.body.contains("Students in groups"));
-    let desk = c.app.get("/", Some(&c.desk)).await;
+    let desk = c.app.get("/dashboard", Some(&c.desk)).await;
     assert!(
         !desk.body.contains("Income this month"),
         "reception does not"

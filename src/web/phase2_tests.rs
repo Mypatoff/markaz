@@ -720,7 +720,10 @@ async fn the_owner_manages_users() {
         Some(&owner),
     )
     .await;
-    assert_eq!(app.get("/", Some(&owner)).await.status, StatusCode::OK);
+    assert_eq!(
+        app.get("/dashboard", Some(&owner)).await.status,
+        StatusCode::OK
+    );
 }
 
 #[tokio::test]
