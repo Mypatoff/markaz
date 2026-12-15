@@ -1,0 +1,79 @@
+# Builds Markaz-Setup.exe on Windows.
+#
+# - A version tag publishes a GitHub release with the installer, the program and their checksums
+#   (the program's Update button installs the newest release):
+#       git tag v0.6.0 && git push origin v0.6.0
+#   The tag must match `version` in Cargo.toml.
+# - A manual run (Actions -> Release -> Run workflow) builds the same files and keeps them as a
+#   downloadable artifact of the run, without a release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # to create the release
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $toml = Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1
+          $version = $toml.Matches[0].Groups[1].Value
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$version") {
+            throw "The tag ${{ github.ref_name }} does not match Cargo.toml's version $version"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: cargo test
+
+      - name: Build markaz.exe
+        run: cargo build --release
+
+      # Inno Setup 6 is on GitHub's Windows images; this only installs it if that changes.
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path $iscc)) { throw "Inno Setup 6 is not installed" }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer\Markaz.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      # The Update button refuses an installer that does not match this list.
+      - name: Files and checksums
+        shell: pwsh
+        run: |
+          Copy-Item target\release\markaz.exe dist\Markaz.exe
+          $lines = foreach ($f in "Markaz-Setup.exe", "Markaz.exe") {
+            "{0}  {1}" -f (Get-FileHash "dist/$f" -Algorithm SHA256).Hash.ToLower(), $f
+          }
+          [IO.File]::WriteAllText("$PWD/dist/SHA256SUMS.txt", ($lines -join "`n") + "`n")
+          Get-Content dist/SHA256SUMS.txt
+          Get-ChildItem dist | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: markaz-${{ steps.version.outputs.version }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Markaz-Setup.exe
+            dist/Markaz.exe
+            dist/SHA256SUMS.txt

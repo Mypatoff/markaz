@@ -137,7 +137,7 @@ pub async fn save(
 
 /// The address of this PC on the local network (for example `http://192.168.1.10:8090`) and a QR
 /// code of it, so teachers can open the app by pointing their phone's camera at the screen.
-fn phone_address(state: &AppState) -> (Option<String>, String) {
+pub(super) fn phone_address(state: &AppState) -> (Option<String>, String) {
     let Some(ip) = lan_ip() else {
         return (None, String::new());
     };

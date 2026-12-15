@@ -7,13 +7,18 @@ pub mod backup;
 pub mod billing;
 pub mod config;
 pub mod db;
+pub mod desktop;
 pub mod error;
 pub mod format;
 pub mod i18n;
 pub mod money;
+pub mod recovery;
 pub mod schedule;
 pub mod state;
 pub mod store;
+#[cfg(windows)]
+pub mod tray;
+pub mod update;
 pub mod web;
 
 #[cfg(test)]

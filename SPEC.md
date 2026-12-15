@@ -155,15 +155,35 @@ All amounts are whole so'm (`i64`), never fractions. The rules are in `src/billi
 
 ## 7. Program (phase 6)
 
-- One program file. It serves `http://0.0.0.0:8090` (port changeable) so phones can reach it, and on
-  the reception PC opens its own window (WebView2). Closing the window hides it to the tray; the server
-  keeps running so phones keep working; Quit is in the tray menu. A second start opens the window of the
-  one already running.
+- One program file, `markaz.exe`. It serves `http://0.0.0.0:8090` (`MARKAZ_PORT` changes it) so phones
+  can reach it, and on the reception PC opens its window: Microsoft Edge in app mode (a window without an
+  address bar; Edge comes with Windows 10 and 11), or the default browser if Edge is missing.
+- On Windows it has no console and lives in the **tray** (next to the clock): a click opens the window;
+  the menu has Open and Quit. Closing the window keeps the program running, so phones keep working.
+- **One copy**: a second start finds the running program (its `/health` page answers `markaz <version>`)
+  and only opens its window.
+- If the program cannot start (for example the port is used by another program), Windows shows a
+  message box with the reason. Everything is also written to `markaz.log` in the data folder (started
+  again at 5 MB, the old one kept as `markaz.log.old`).
 - Data folder: `%ProgramData%\Markaz` on Windows, `~/.local/share/markaz` on Linux (`MARKAZ_DATA_DIR`
-  overrides). Database `markaz.db` (SQLite). Daily backup (keep 30), backup now / download / restore.
-- Update from the admin panel: newest GitHub release, checked against `SHA256SUMS.txt`, installed silently.
-- Installer: Program Files, data folder writable by Users, firewall rule for the port (Private profile
-  only), optional start with Windows, data kept on uninstall.
+  overrides). Database `markaz.db` (SQLite).
+- **Backups** (Settings > Program, owner): a copy every day by itself (newest 30 kept); make one now;
+  download any; add one from another PC (it must be a Markaz database of this version or older);
+  restore one, after ticking a confirmation: a copy of today's data is made first (`...-before-restore`),
+  then the program restarts with the backup.
+- **Forgotten owner password**: a file named `reset-password` in the data folder, then a restart. A
+  password on its first line (6+ characters) becomes the owner's; an empty file makes a new one, written
+  to `new-owner-password.txt` there. All the owner's sessions end; the file is deleted.
+- **Update** (Settings > Program, owner, Windows): "Check for updates" reads which version GitHub's
+  latest release is (from the `releases/latest` link, not GitHub's API, whose anonymous limit is often
+  used up on shared internet). "Install the update" downloads `Markaz-Setup.exe`, checks it against the
+  release's `SHA256SUMS.txt` (a wrong file is never run), runs it silently and closes the program; the
+  installer replaces it and starts it again. The data folder is not touched.
+- **Installer** (`Markaz-Setup.exe`, Inno Setup): the program in Program Files; the data folder created
+  writable by all users of the PC; a firewall rule for TCP 8090 on Private networks only; optional
+  desktop icon and start with Windows; uninstalling keeps the data.
+- **Releases**: pushing a tag `vX.Y.Z` (equal to Cargo.toml's version) builds and publishes the installer,
+  the program and `SHA256SUMS.txt`; a manual run of the Release workflow builds them without publishing.
 
 ## 8. Telegram (phase 7, later)
 

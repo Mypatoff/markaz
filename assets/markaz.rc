@@ -1,0 +1,2 @@
+// Windows resources: icon 1 is the program's icon (also used by the tray, see src/tray.rs).
+1 ICON "icon.ico"

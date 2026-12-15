@@ -21,6 +21,8 @@ pub const OWNER_PASSWORD: &str = "owner-pass";
 pub struct TestApp {
     pub state: AppState,
     router: Router,
+    /// The data folder (backups...) lives as long as the test app.
+    _data_dir: tempfile::TempDir,
 }
 
 pub struct TestResponse {
@@ -55,9 +57,21 @@ impl TestApp {
         let db = crate::db::open_in_memory()
             .await
             .expect("in-memory database");
-        let state = AppState::new(db, UtcOffset::from_hms(5, 0, 0).unwrap(), 8090);
+        let data_dir = tempfile::tempdir().expect("a temp folder");
+        let mut state = AppState::new(
+            db,
+            UtcOffset::from_hms(5, 0, 0).unwrap(),
+            8090,
+            data_dir.path().to_owned(),
+        );
+        // Tests never restart the test program.
+        state.can_restart = false;
         let router = crate::app(state.clone());
-        TestApp { state, router }
+        TestApp {
+            state,
+            router,
+            _data_dir: data_dir,
+        }
     }
 
     /// A fresh app after the setup: centre "Ziyo", owner "owner" (English). Returns the owner's cookie.

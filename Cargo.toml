@@ -1,6 +1,6 @@
 [package]
 name = "markaz"
-version = "0.1.0"
+version = "0.6.0"
 edition = "2024"
 description = "Learning centre manager: students, groups, attendance and monthly fees"
 publish = false
@@ -25,6 +25,16 @@ time = { version = "0.3.55", features = ["formatting", "local-offset", "macros",
 tokio = { version = "1.54.1", features = ["full"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+semver = "1.0.28"
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls", "gzip"] }
+
+# The tray icon and the program's own window exist only on Windows (the reception PC).
+[target.'cfg(windows)'.dependencies]
+tray-icon = "0.28.0"
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3.0.11"
 
 [dev-dependencies]
 http-body-util = "0.1.5"

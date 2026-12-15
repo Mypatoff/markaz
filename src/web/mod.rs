@@ -9,6 +9,7 @@ mod groups;
 mod import;
 mod login;
 mod money;
+mod program;
 mod reports;
 mod settings;
 mod students;
@@ -23,6 +24,8 @@ mod phase3_tests;
 mod phase4_tests;
 #[cfg(test)]
 mod phase5_tests;
+#[cfg(test)]
+mod phase6_tests;
 
 use std::borrow::Borrow;
 
@@ -163,6 +166,17 @@ pub fn app(state: AppState) -> Router {
         )
         .route("/students/import/template.xlsx", get(import::template))
         .route("/students/import/confirm", post(import::confirm))
+        .route("/settings/program", get(program::show))
+        .route("/settings/program/check", post(program::check))
+        .route("/settings/program/update", post(program::install))
+        .route("/settings/backups/now", post(program::backup_now))
+        .route("/settings/backups/file/{name}", get(program::download))
+        .route(
+            "/settings/backups/upload",
+            post(program::upload).layer(DefaultBodyLimit::max(program::MAX_UPLOAD_BYTES)),
+        )
+        .route("/settings/backups/restore", post(program::restore))
+        .route("/health", get(health))
         .route("/static/{*path}", get(static_file))
         .fallback(not_found)
         .layer(from_fn(check_origin))
@@ -529,6 +543,11 @@ async fn not_found(State(state): State<AppState>, jar: CookieJar) -> AppResult<R
         None => Page::public(&state, &jar, "/").await?,
     };
     Ok((StatusCode::NOT_FOUND, render(NotFoundPage { p })?).into_response())
+}
+
+/// Lets a second start of the program (and monitoring) see that Markaz answers on this port.
+async fn health() -> &'static str {
+    concat!("markaz ", env!("CARGO_PKG_VERSION"))
 }
 
 // ---------------------------------------------------------------------------------- static files

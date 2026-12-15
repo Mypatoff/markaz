@@ -4,12 +4,10 @@ A learning centre manager (o'quv markaz): students, groups, teachers, the weekly
 attendance and monthly fees. It runs on the reception PC and works without the internet; teachers
 open it on their phones over the centre's Wi-Fi to mark attendance. Uzbek, Russian and English.
 
-**Status:** phases 1-5 of 7 are done: logins for owner / reception / teacher, three languages,
-settings; courses, rooms, teachers, users; groups with a clash check and the weekly timetable; students
-with search, enrolment, moving, leaving and archiving; attendance at the desk and on teachers' phones;
-monthly fees, payments with receipts, refunds, adjustments, cash and debtors; a start page with today's
-numbers, the owner's monthly reports (income with a 12-month chart, teacher pay, attendance, students),
-Excel downloads and importing students from Excel; a daily database backup.
+**Status:** phases 1-6 of 7 are done: everything a centre needs day to day (students, groups,
+timetable, attendance on the desk and on teachers' phones, monthly fees, payments and receipts,
+debtors, reports, Excel), plus the Windows program around it: its own window, a tray icon, one copy at
+a time, backups and restore, password reset, updates from GitHub and an installer.
 See `SPEC.md` for what the finished program does and `CLAUDE.md` for the phase list.
 
 ## Run it (development)
@@ -27,7 +25,7 @@ for the centre's name and creates the owner's account.
 | --- | --- | --- |
 | `MARKAZ_PORT` | `8090` | Port; the server listens on every network interface so phones can reach it |
 | `MARKAZ_DATA_DIR` | `%ProgramData%\Markaz` (Windows), `~/.local/share/markaz` (Linux) | Folder of the database `markaz.db` and of `backups/` (one copy a day, newest 30 kept) |
-| `MARKAZ_NO_BROWSER` | unset | Set to anything to not open the browser |
+| `MARKAZ_NO_BROWSER` | unset | Set to anything to not open the window |
 | `RUST_LOG` | `markaz=info` | Log detail |
 
 ## Test
@@ -40,10 +38,28 @@ cargo test
 
 The tests run the real pages against a fresh in-memory database (`src/testing.rs`).
 
-## Windows
+## Install on the reception PC (Windows 10 / 11)
 
-GitHub Actions builds `markaz.exe` on every push (artifact "markaz-windows"). The installer,
-the program's own window and the updater come in phase 6.
+1. Download `Markaz-Setup.exe` from the newest release on GitHub and run it (it asks for administrator
+   rights once). Tick "Start Markaz when Windows starts" if the PC is the centre's server.
+2. Markaz opens in its own window and puts an icon next to the clock. The first start asks for the
+   centre's name and creates the owner's account.
+3. Set the centre's Wi-Fi to **Private** in Windows (Settings > Network > the Wi-Fi > Private): the
+   installer lets phones in on Private networks only.
+4. Teachers open the address shown in Settings > General (or scan its QR code) on their phones.
+
+Closing the window keeps Markaz running for the phones; use the tray icon's menu to quit. The data is in
+`C:\ProgramData\Markaz` (database, daily backups, log) and stays there when Markaz is uninstalled.
+
+## Releasing a new version
+
+1. Set `version` in `Cargo.toml` (for example `0.7.0`), commit and push.
+2. `git tag v0.7.0 && git push origin v0.7.0`. The Release workflow builds `Markaz-Setup.exe`,
+   `Markaz.exe` and `SHA256SUMS.txt` and publishes them; every centre's Settings > Program then offers
+   the update.
+
+A manual run of the Release workflow (Actions > Release > Run workflow) builds the same files as a
+download of the run, without publishing anything. CI also builds `markaz.exe` on every push.
 
 ## Security notes
 

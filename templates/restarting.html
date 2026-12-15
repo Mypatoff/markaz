@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{ p.lang.code() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="{{ wait }};url=/login">
+  <title>Markaz</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ p.version() }}">
+</head>
+<body>
+  <main>
+    <section class="card narrow">
+      <h1>{{ message }}</h1>
+      <p class="muted">{{ p.t("program.reloads") }}</p>
+    </section>
+  </main>
+</body>
+</html>

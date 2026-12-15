@@ -479,3 +479,7 @@ a.stat.link.debt strong { color: var(--absent); }
 .problem { color: var(--absent); font-size: 0.85rem; }
 input[type="file"] { padding: 0.5rem; }
 input[type="month"] { width: auto; }
+
+/* ---------- phase 6: program page ---------- */
+.check-update { margin-top: 1rem; }
+.facts code { font-size: 0.85rem; }
