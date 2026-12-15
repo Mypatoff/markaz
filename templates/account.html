@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("account.title") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ p.t("account.title") }}</h1>
+  {% if let Some(user) = p.user %}
+  <dl class="facts">
+    <dt>{{ p.t("field.full_name") }}</dt><dd>{{ user.full_name }}</dd>
+    <dt>{{ p.t("field.login") }}</dt><dd>{{ user.login }}</dd>
+    <dt>{{ p.t("account.role") }}</dt><dd>{{ p.role_label() }}</dd>
+  </dl>
+  {% endif %}
+</section>
+
+<section class="card narrow">
+  <h2>{{ p.t("account.password_title") }}</h2>
+  {% if saved %}<div class="alert ok" role="status">{{ p.t("account.saved") }}</div>{% endif %}
+  {% include "errors.html" %}
+  <form method="post" action="/account/password" class="form">
+    <label>{{ p.t("account.current") }}
+      <input type="password" name="current" required autocomplete="current-password">
+    </label>
+    <label>{{ p.t("account.new") }}
+      <input type="password" name="password" required minlength="6" autocomplete="new-password">
+    </label>
+    <label>{{ p.t("field.password2") }}
+      <input type="password" name="password2" required minlength="6" autocomplete="new-password">
+    </label>
+    <button type="submit" class="primary">{{ p.t("account.submit") }}</button>
+  </form>
+</section>
+{% endblock %}

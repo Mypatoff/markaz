@@ -1,0 +1,39 @@
+[package]
+name = "markaz"
+version = "0.1.0"
+edition = "2024"
+description = "Learning centre manager: students, groups, attendance and monthly fees"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+argon2 = "0.6.0"
+askama = "0.16.1"
+axum = { version = "0.8.9", features = ["macros"] }
+axum-extra = { version = "0.12.6", features = ["cookie"] }
+hex = "0.4.3"
+rand = "0.9.5"
+rust-embed = { version = "8.14.0", features = ["mime-guess"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.10.9"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "migrate", "macros"] }
+time = { version = "0.3.55", features = ["formatting", "local-offset", "macros", "parsing"] }
+tokio = { version = "1.54.1", features = ["full"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+serde_urlencoded = "0.7.1"
+tower = { version = "0.5.3", features = ["util"] }
+
+# Money is whole so'm in i64. In a release build integer overflow wraps silently by default; with this
+# it stops the request with a panic instead, which is better than a wrong total on a receipt.
+[profile.release]
+overflow-checks = true
+strip = true
+
+# Dependencies (argon2 especially) are painfully slow unoptimised; our own code stays quick to build.
+[profile.dev.package."*"]
+opt-level = 3

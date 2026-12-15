@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("setup.title") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ p.t("setup.title") }}</h1>
+  <p class="muted">{{ p.t("setup.intro") }}</p>
+  {% include "errors.html" %}
+  <form method="post" action="/setup" class="form">
+    <label>{{ p.t("setup.centre_name") }}
+      <input name="centre_name" value="{{ form.centre_name }}" required maxlength="100" autofocus>
+    </label>
+    <label>{{ p.t("field.full_name") }}
+      <input name="full_name" value="{{ form.full_name }}" required maxlength="100" autocomplete="name">
+    </label>
+    <label>{{ p.t("field.login") }}
+      <input name="login" value="{{ form.login }}" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none">
+      <small>{{ p.t("setup.login_hint") }}</small>
+    </label>
+    <label>{{ p.t("field.password") }}
+      <input type="password" name="password" required minlength="6" autocomplete="new-password">
+    </label>
+    <label>{{ p.t("field.password2") }}
+      <input type="password" name="password2" required minlength="6" autocomplete="new-password">
+    </label>
+    <label>{{ p.t("field.language") }}
+      <select name="language">
+        {% for o in p.lang_options() %}
+        <option value="{{ o.code }}"{% if o.code == form.language %} selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="primary">{{ p.t("setup.submit") }}</button>
+  </form>
+</section>
+{% endblock %}

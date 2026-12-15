@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("forbidden.title") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ p.t("forbidden.title") }}</h1>
+  <p class="muted">{{ p.t("forbidden.text") }}</p>
+  <p><a class="button" href="/">{{ p.t("common.home") }}</a></p>
+</section>
+{% endblock %}

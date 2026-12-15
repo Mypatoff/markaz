@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("settings.title") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ p.t("settings.title") }}</h1>
+  {% if saved %}<div class="alert ok" role="status">{{ p.t("common.saved") }}</div>{% endif %}
+  {% include "errors.html" %}
+  <form method="post" action="/settings" class="form">
+    <label>{{ p.t("setup.centre_name") }}
+      <input name="centre_name" value="{{ form.centre_name }}" required maxlength="100">
+    </label>
+    <label>{{ p.t("settings.language") }}
+      <select name="language">
+        {% for o in p.lang_options() %}
+        <option value="{{ o.code }}"{% if o.code == form.language %} selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+      <small>{{ p.t("settings.language_hint") }}</small>
+    </label>
+    <label>{{ p.t("settings.currency") }}
+      <input name="currency" value="{{ form.currency }}" required maxlength="10">
+    </label>
+    <button type="submit" class="primary">{{ p.t("common.save") }}</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="{{ p.lang.code() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {% if p.centre.is_empty() %}Markaz{% else %}{{ p.centre }}{% endif %}</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ p.version() }}">
+  <link rel="icon" href="/static/icon.svg?v={{ p.version() }}" type="image/svg+xml">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/static/icon.svg?v={{ p.version() }}" alt="" width="28" height="28">
+      <span>{% if p.centre.is_empty() %}Markaz{% else %}{{ p.centre }}{% endif %}</span>
+    </a>
+
+    {% if p.is_staff() %}
+    <nav class="menu">
+      <a href="/"{% if p.active == "dashboard" %} aria-current="page"{% endif %}>{{ p.t("nav.dashboard") }}</a>
+      {% if p.is_owner() %}
+      <a href="/settings"{% if p.active == "settings" %} aria-current="page"{% endif %}>{{ p.t("nav.settings") }}</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+    {% if p.is_teacher() %}
+    <nav class="menu">
+      <a href="/t"{% if p.active == "teacher" %} aria-current="page"{% endif %}>{{ p.t("nav.today") }}</a>
+    </nav>
+    {% endif %}
+
+    <div class="topbar-right">
+      <form method="post" action="/lang" class="lang" aria-label="{{ p.t("lang.switch") }}">
+        <input type="hidden" name="back" value="{{ p.path }}">
+        {% for o in p.lang_options() %}
+        <button type="submit" name="lang" value="{{ o.code }}" title="{{ o.name }}"{% if o.current %} aria-pressed="true"{% endif %}>{{ o.code|upper }}</button>
+        {% endfor %}
+      </form>
+      {% if p.user.is_some() %}
+      <a class="who" href="/account"{% if p.active == "account" %} aria-current="page"{% endif %}>
+        <span>{{ p.user_name() }}</span>
+        <small>{{ p.role_label() }}</small>
+      </a>
+      <form method="post" action="/logout">
+        <button type="submit" class="ghost">{{ p.t("nav.logout") }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

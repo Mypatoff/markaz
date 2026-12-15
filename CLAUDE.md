@@ -1,0 +1,42 @@
+# Markaz
+
+Learning centre manager (students, groups, attendance, monthly fees). Runs on the reception PC; teachers
+use it from phones on the same Wi-Fi. Full spec: SPEC.md (read only the sections a task needs).
+
+## Stack
+Rust 2024. axum 0.8 + tokio, askama 0.16 templates (`templates/`), sqlx 0.9 with SQLite and embedded
+migrations (`migrations/`), argon2, rust-embed for `static/`. Plain CSS and a little vanilla JS.
+UI languages in `i18n/{uz,ru,en}.json`.
+
+## Layout
+- `src/main.rs` starts everything; `src/lib.rs` builds the router (`app()`), so tests can use it.
+- `src/auth.rs` login, sessions, role extractors (`CurrentUser`, `RequireOwner`, `RequireStaff`, `RequireTeacher`).
+- `src/web/` request handlers, one file per area. `src/store/` database queries, one file per table group.
+- Pure logic (billing, schedule) lives in its own modules without database access, with unit tests.
+- `src/testing.rs` test helpers: an app on a fresh in-memory database, requests with cookies.
+
+## Rules
+- Work only on the current phase. Do not start the next phase.
+- Keep code simple and readable; the owner is learning Rust.
+- Money is whole so'm in `i64`; never floats. Billing logic must have tests.
+- A schema change always ships with a new migration file in the same change; never edit a migration
+  that has been released.
+- Every user-visible text goes through i18n with a key in all three languages (a test checks this).
+- Every page that changes data is a POST behind the right role extractor.
+- If the same error happens twice, stop and explain instead of retrying.
+- At the end of a phase: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`,
+  click through the app, then a short summary (max 10 lines) and how to test by hand; update Progress.
+
+## Dev
+- `cargo run` serves on http://127.0.0.1:8090 (all interfaces, port `MARKAZ_PORT`), data in
+  `~/.local/share/markaz` (`MARKAZ_DATA_DIR`), opens the browser unless `MARKAZ_NO_BROWSER=1`.
+- Windows builds come from GitHub Actions (`.github/workflows/ci.yml`); this machine has no Windows target.
+
+## Progress
+- [x] Phase 1: skeleton, database, languages, owner setup, login/logout, roles, settings
+- [ ] Phase 2: courses, rooms, teachers, users, groups + conflict check, students, enrolment, timetable, daily backup
+- [ ] Phase 3: attendance, days off, teacher phone pages, LAN address + QR
+- [ ] Phase 4: charges + proration, payments + receipt, cancel/refund/adjustment, debtors, cash today
+- [ ] Phase 5: dashboard, reports, teacher pay, Excel export/import
+- [ ] Phase 6: window + tray, single instance, backups page, password reset, updater, installer, release
+- [ ] Phase 7: Telegram bot

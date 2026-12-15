@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("notfound.title") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ p.t("notfound.title") }}</h1>
+  <p class="muted">{{ p.t("notfound.text") }}</p>
+  <p><a class="button" href="/">{{ p.t("common.home") }}</a></p>
+</section>
+{% endblock %}
