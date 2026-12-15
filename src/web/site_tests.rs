@@ -220,3 +220,52 @@ async fn sample_sections_until_the_centre_writes_its_own() {
     assert!(!page.body.contains("Questions and answers"));
     assert!(!page.body.contains("120+"));
 }
+
+#[tokio::test]
+async fn the_banner_slides_through_the_why_us_points() {
+    let (app, owner) = centre().await;
+    let page = app.get("/", None).await;
+    // Four sample points, four slides, each with its own background; only the first shows at first.
+    assert_eq!(
+        page.body.matches("aria-roledescription=\"slide\"").count(),
+        4
+    );
+    for theme in ["theme-0 active", "theme-1", "theme-2", "theme-3"] {
+        assert!(
+            page.body.contains(&format!("class=\"slide {theme}")),
+            "{theme}"
+        );
+    }
+    assert_eq!(
+        page.body
+            .matches("<button type=\"button\" class=\"slider-dot")
+            .count(),
+        4
+    );
+    assert!(page.body.contains("/static/site.js"));
+
+    // Nothing written and samples off: one slide with the centre's name, no controls.
+    app.post(
+        "/settings/website",
+        &[("published", "on"), ("tagline", "Best centre")],
+        Some(&owner),
+    )
+    .await;
+    let page = app.get("/", None).await;
+    assert_eq!(
+        page.body.matches("aria-roledescription=\"slide\"").count(),
+        1
+    );
+    assert!(page.body.contains("<h2 class=\"slide-title\">Ziyo</h2>"));
+    assert!(!page.body.contains("class=\"slider-dot"));
+}
+
+#[tokio::test]
+async fn numbers_that_are_zero_are_not_shown() {
+    let (app, _) = TestApp::with_owner().await;
+    let page = app.get("/", None).await;
+    assert!(
+        !page.body.contains("intro-stats"),
+        "a new centre shows no zeros"
+    );
+}

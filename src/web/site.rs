@@ -30,7 +30,33 @@ pub struct SiteCourse {
     pub name: String,
     pub price: i64,
     pub groups: Vec<SiteGroup>,
+    /// Which of the four colour themes its card uses.
+    pub theme: usize,
 }
+
+impl SiteCourse {
+    /// The first letter, shown big on the card.
+    pub fn initial(&self) -> String {
+        self.name
+            .chars()
+            .next()
+            .map(|c| c.to_uppercase().to_string())
+            .unwrap_or_default()
+    }
+}
+
+/// One slide of the moving banner at the top.
+pub struct Slide {
+    /// `01`, `02`...
+    pub number: String,
+    pub title: String,
+    pub text: String,
+    /// Which of the four backgrounds (colour and picture) it has.
+    pub theme: usize,
+}
+
+/// How many slide and card themes there are (they repeat after this).
+const THEMES: usize = 4;
 
 pub struct SiteTeacher {
     pub name: String,
@@ -56,7 +82,7 @@ struct HomePage {
     /// Where "Open in the map" goes (the owner's link, or a search for the address).
     map_link: Option<String>,
     phones: Vec<PhoneLink>,
-    advantages: Vec<Item>,
+    slides: Vec<Slide>,
     results: Vec<Item>,
     testimonials: Vec<Item>,
     faq: Vec<Item>,
@@ -81,6 +107,28 @@ pub struct PhoneLink {
 }
 
 impl HomePage {
+    /// The numbers worth showing (a zero would only look empty).
+    fn stat_items(&self) -> Vec<(i64, &'static str)> {
+        [
+            (self.stats.students, "site.stat_students"),
+            (self.stats.courses as i64, "site.stat_courses"),
+            (self.stats.groups as i64, "site.stat_groups"),
+            (self.stats.teachers as i64, "site.stat_teachers"),
+        ]
+        .into_iter()
+        .filter(|(n, _)| *n > 0)
+        .map(|(n, key)| (n, self.p.t(key)))
+        .collect()
+    }
+
+    fn tagline(&self) -> &str {
+        if self.site.tagline.is_empty() {
+            self.p.t("site.default_tagline")
+        } else {
+            &self.site.tagline
+        }
+    }
+
     /// The corner button: "Dashboard" for the desk, "My lessons" for teachers, else "Login".
     fn account_link(&self) -> (&'static str, &'static str) {
         match self.p.user.as_ref().map(|u| u.role) {
@@ -154,7 +202,9 @@ pub async fn home(State(state): State<AppState>, jar: CookieJar) -> AppResult<Re
         .await?
         .into_iter()
         .filter(|c| c.active)
-        .map(|c| SiteCourse {
+        .enumerate()
+        .map(|(i, c)| SiteCourse {
+            theme: i % THEMES,
             groups: groups
                 .iter()
                 .filter(|g| g.course_id == c.id)
@@ -211,8 +261,31 @@ pub async fn home(State(state): State<AppState>, jar: CookieJar) -> AppResult<Re
         })
         .collect();
     let lang = p.lang;
+    // The banner shows the "why choose us" points; with none, one slide with the centre's name.
+    let mut slides: Vec<Slide> = section(&site.advantages, "site.sample.advantages", &site, lang)
+        .into_iter()
+        .enumerate()
+        .map(|(i, item)| Slide {
+            number: format!("{:02}", i + 1),
+            title: item.head,
+            text: item.body,
+            theme: i % THEMES,
+        })
+        .collect();
+    if slides.is_empty() {
+        slides.push(Slide {
+            number: String::new(),
+            title: p.centre.clone(),
+            text: if site.tagline.is_empty() {
+                p.t("site.default_tagline").to_owned()
+            } else {
+                site.tagline.clone()
+            },
+            theme: 0,
+        });
+    }
     render(HomePage {
-        advantages: section(&site.advantages, "site.sample.advantages", &site, lang),
+        slides,
         results: section(&site.results, "site.sample.results", &site, lang),
         testimonials: section(&site.testimonials, "site.sample.testimonials", &site, lang),
         faq: section(&site.faq, "site.sample.faq", &site, lang),

@@ -1,0 +1,47 @@
+{#- The picture behind a slide; `s.theme` picks one of four. Decorative only. -#}
+{% if s.theme == 0 %}
+<svg viewBox="0 0 600 500" preserveAspectRatio="xMaxYMid slice">
+  <circle class="a1" cx="430" cy="250" r="190"/>
+  <circle class="a2" cx="430" cy="250" r="128"/>
+  <g class="fill">
+    <circle cx="360" cy="215" r="34"/><path d="M300 330c0-40 27-66 60-66s60 26 60 66z"/>
+    <circle cx="470" cy="200" r="38"/><path d="M402 330c0-46 30-74 68-74s68 28 68 74z"/>
+    <circle cx="420" cy="292" r="30"/><path d="M368 392c0-36 23-58 52-58s52 22 52 58z"/>
+  </g>
+  <circle class="spark" cx="250" cy="120" r="8"/><circle class="spark" cx="560" cy="380" r="6"/><circle class="spark" cx="300" cy="430" r="5"/>
+</svg>
+{% else if s.theme == 1 %}
+<svg viewBox="0 0 600 500" preserveAspectRatio="xMaxYMid slice">
+  <circle class="a1" cx="440" cy="240" r="200"/>
+  <g class="fill">
+    <path d="M300 170c50-24 100-24 140 0v190c-40-24-90-24-140 0z"/>
+    <path d="M440 170c40-24 90-24 140 0v190c-50-24-100-24-140 0z" opacity=".75"/>
+  </g>
+  <path class="line" d="M330 220h80M330 255h80M330 290h60M470 220h80M470 255h80M470 290h60"/>
+  <path class="fill" d="M440 70l70 32-70 32-70-32z"/><path class="line" d="M500 108v40"/>
+  <circle class="spark" cx="270" cy="110" r="7"/><circle class="spark" cx="575" cy="420" r="6"/>
+</svg>
+{% else if s.theme == 2 %}
+<svg viewBox="0 0 600 500" preserveAspectRatio="xMaxYMid slice">
+  <circle class="a1" cx="450" cy="260" r="195"/>
+  <g class="fill">
+    <rect x="320" y="300" width="44" height="90" rx="10"/>
+    <rect x="384" y="250" width="44" height="140" rx="10"/>
+    <rect x="448" y="200" width="44" height="190" rx="10"/>
+    <rect x="512" y="140" width="44" height="250" rx="10"/>
+  </g>
+  <path class="line thick" d="M300 260l70-50 60 30 110-100"/>
+  <circle class="spark big" cx="540" cy="140" r="12"/><circle class="spark" cx="270" cy="150" r="7"/>
+</svg>
+{% else %}
+<svg viewBox="0 0 600 500" preserveAspectRatio="xMaxYMid slice">
+  <circle class="a1" cx="440" cy="250" r="190"/>
+  <g class="fill" transform="rotate(-12 440 250)">
+    <path d="M300 190h280v40a20 20 0 0 0 0 40v40H300v-40a20 20 0 0 0 0-40z"/>
+  </g>
+  <path class="line" d="M400 180l22 120" transform="rotate(-12 440 250)" stroke-dasharray="8 10"/>
+  <path class="fill" d="M300 110l8 18 20 2-15 13 5 20-18-10-18 10 5-20-15-13 20-2z"/>
+  <path class="fill" d="M560 360l6 13 14 2-10 9 3 14-13-7-13 7 3-14-10-9 14-2z"/>
+  <circle class="spark" cx="590" cy="120" r="7"/>
+</svg>
+{% endif %}

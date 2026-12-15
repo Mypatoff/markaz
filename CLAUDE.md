@@ -63,3 +63,5 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - [x] After 7: the public website at `/` (Settings > Website); the desk's start page moved to `/dashboard`
 - [x] Website sections (why us, results, reviews, questions, trial-lesson band) with sample text in
       `site.sample.*` until the centre writes its own
+- [x] Website redesign: own stylesheet `static/site.css` (never style.css) and a sliding banner of the
+      "why us" items (`static/site.js`, pictures in `templates/public/art.html`)

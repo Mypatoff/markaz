@@ -25,6 +25,13 @@ their phones over the centre's Wi-Fi. It works without the internet.
   shows believable sample text there, in the visitor's language, so a new centre's site looks finished;
   the centre replaces it with its own. Unticking hides every section the owner has not filled in. The
   sample text is shown greyed in the empty boxes of the Website tab.
+- **The banner**: the top of the site is a slideshow of the "Why choose us" items, one per slide, each
+  with its own colour and picture. It moves to the next slide every 6 seconds (the bars under it fill up
+  like a timer), waits while the mouse is over it and then goes on, and has arrows, a pause button,
+  clickable bars and swiping on phones. It does not move by itself when the device asks for less motion,
+  and without JavaScript the first slide stays. With no items it is one slide with the centre's name.
+- The live numbers hide any that are 0, so a new centre does not show "0 students".
+- The site has its own look (`static/site.css`, `static/site.js`), separate from the desk's screens.
 
 ## 1. Users and roles
 

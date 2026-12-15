@@ -3,203 +3,282 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ p.centre }}{% if !site.tagline.is_empty() %} &middot; {{ site.tagline }}{% endif %}</title>
-  {% if !site.tagline.is_empty() %}<meta name="description" content="{{ site.tagline }}">{% endif %}
-  <link rel="stylesheet" href="/static/style.css?v={{ p.version() }}">
+  <title>{{ p.centre }} &middot; {{ tagline() }}</title>
+  <meta name="description" content="{{ tagline() }}">
+  <link rel="stylesheet" href="/static/site.css?v={{ p.version() }}">
   <link rel="icon" href="/static/icon.svg?v={{ p.version() }}" type="image/svg+xml">
 </head>
-<body class="site">
-  <header class="site-head">
-    <a class="brand" href="/">
-      <img src="/static/icon.svg?v={{ p.version() }}" alt="" width="32" height="32">
-      <span>{{ p.centre }}</span>
-    </a>
-    <nav class="site-nav">
-      <a href="#courses">{{ p.t("site.nav_courses") }}</a>
-      {% if !site.about.is_empty() %}<a href="#about">{{ p.t("site.nav_about") }}</a>{% endif %}
-      {% if !faq.is_empty() %}<a href="#faq">{{ p.t("site.faq") }}</a>{% endif %}
-      {% if has_contacts() %}<a href="#contacts">{{ p.t("site.nav_contacts") }}</a>{% endif %}
-    </nav>
-    <div class="site-head-right">
-      <form method="post" action="/lang" class="lang" aria-label="{{ p.t("lang.switch") }}">
-        <input type="hidden" name="back" value="/">
-        {% for o in p.lang_options() %}
-        <button type="submit" name="lang" value="{{ o.code }}" title="{{ o.name }}"{% if o.current %} aria-pressed="true"{% endif %}>{{ o.code|upper }}</button>
-        {% endfor %}
-      </form>
-      <a class="button primary" href="{{ account_href() }}">{{ account_label() }}</a>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="logo" href="/">
+        <img src="/static/icon.svg?v={{ p.version() }}" alt="" width="36" height="36">
+        <span>{{ p.centre }}</span>
+      </a>
+      <nav class="top-nav" aria-label="{{ p.centre }}">
+        <a href="#courses">{{ p.t("site.nav_courses") }}</a>
+        {% if !site.about.is_empty() %}<a href="#about">{{ p.t("site.nav_about") }}</a>{% endif %}
+        {% if !testimonials.is_empty() %}<a href="#reviews">{{ p.t("site.testimonials") }}</a>{% endif %}
+        {% if !faq.is_empty() %}<a href="#faq">{{ p.t("site.faq") }}</a>{% endif %}
+        {% if has_contacts() %}<a href="#contacts">{{ p.t("site.nav_contacts") }}</a>{% endif %}
+      </nav>
+      <div class="top-right">
+        <form method="post" action="/lang" class="langs" aria-label="{{ p.t("lang.switch") }}">
+          <input type="hidden" name="back" value="/">
+          {% for o in p.lang_options() %}
+          <button type="submit" name="lang" value="{{ o.code }}" title="{{ o.name }}"{% if o.current %} aria-pressed="true"{% endif %}>{{ o.code|upper }}</button>
+          {% endfor %}
+        </form>
+        <a class="btn btn-brand" href="{{ account_href() }}">{{ account_label() }}</a>
+      </div>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="hero-inner">
-      <h1>{{ p.centre }}</h1>
-      <p class="hero-tagline">{% if site.tagline.is_empty() %}{{ p.t("site.default_tagline") }}{% else %}{{ site.tagline }}{% endif %}</p>
-      <div class="buttons">
-        <a class="button primary big" href="#courses">{{ p.t("site.see_courses") }}</a>
-        {% if let Some(phone) = phones.first() %}<a class="button big" href="{{ phone.href }}">{{ p.t("site.call") }}: {{ phone.text }}</a>{% endif %}
-        {% if !site.telegram_url.is_empty() %}<a class="button big" href="{{ site.telegram_url }}" rel="noopener noreferrer">Telegram</a>{% endif %}
+  <section class="slider" data-slider aria-roledescription="carousel" aria-label="{{ p.t("site.why_us") }}">
+    <div class="slides">
+      {% for s in slides %}
+      <article class="slide theme-{{ s.theme }}{% if loop.first %} active{% endif %}" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ slides.len() }}"{% if !loop.first %} aria-hidden="true"{% endif %}>
+        <div class="slide-art" aria-hidden="true">{% include "public/art.html" %}</div>
+        <div class="wrap slide-content">
+          {% if !s.number.is_empty() %}<p class="slide-eyebrow"><span>{{ s.number }}</span>{{ p.t("site.why_us") }}</p>{% endif %}
+          <h2 class="slide-title">{{ s.title }}</h2>
+          {% if !s.text.is_empty() %}<p class="slide-text">{{ s.text }}</p>{% endif %}
+          <div class="slide-buttons">
+            <a class="btn btn-accent btn-big" href="#courses">{{ p.t("site.see_courses") }}</a>
+            {% if let Some(phone) = phones.first() %}<a class="btn btn-glass btn-big" href="{{ phone.href }}">{{ p.t("site.call") }}</a>{% endif %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% if slides.len() > 1 %}
+    <div class="slider-controls wrap">
+      <div class="slider-dots">
+        {% for s in slides %}
+        <button type="button" class="slider-dot{% if loop.first %} active{% endif %}" data-slide="{{ loop.index0 }}" aria-label="{{ s.title }}"><span class="bar"></span><span class="dot-label">{{ s.title }}</span></button>
+        {% endfor %}
       </div>
+      <div class="slider-arrows">
+        <button type="button" class="round" data-pause aria-label="{{ p.t("site.pause") }}" data-label-pause="{{ p.t("site.pause") }}" data-label-play="{{ p.t("site.play") }}"><span class="icon-pause" aria-hidden="true"></span></button>
+        <button type="button" class="round" data-prev aria-label="{{ p.t("site.prev") }}">&larr;</button>
+        <button type="button" class="round" data-next aria-label="{{ p.t("site.next") }}">&rarr;</button>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="intro">
+    <div class="wrap intro-row">
+      <div class="intro-text">
+        <h1>{{ p.centre }}</h1>
+        <p class="lead">{{ tagline() }}</p>
+        <div class="row-buttons">
+          <a class="btn btn-brand btn-big" href="#courses">{{ p.t("site.see_courses") }}</a>
+          {% if let Some(phone) = phones.first() %}<a class="btn btn-outline btn-big" href="{{ phone.href }}">{{ phone.text }}</a>{% endif %}
+          {% if !site.telegram_url.is_empty() %}<a class="btn btn-outline btn-big" href="{{ site.telegram_url }}" rel="noopener noreferrer">Telegram</a>{% endif %}
+        </div>
+      </div>
+      {% if site.show_stats && !stat_items().is_empty() %}
+      <div class="intro-stats" aria-label="{{ p.t("site.in_numbers") }}">
+        {% for item in stat_items() %}<div><strong>{{ item.0 }}</strong><span>{{ item.1 }}</span></div>{% endfor %}
+      </div>
+      {% endif %}
     </div>
   </section>
 
-  {% if site.show_stats %}
-  <section class="site-stats" aria-label="{{ p.t("site.in_numbers") }}">
-    <div><strong>{{ stats.students }}</strong><span>{{ p.t("site.stat_students") }}</span></div>
-    <div><strong>{{ stats.courses }}</strong><span>{{ p.t("site.stat_courses") }}</span></div>
-    <div><strong>{{ stats.groups }}</strong><span>{{ p.t("site.stat_groups") }}</span></div>
-    <div><strong>{{ stats.teachers }}</strong><span>{{ p.t("site.stat_teachers") }}</span></div>
+  {% if !site.about.is_empty() %}
+  <section id="about" class="block">
+    <div class="wrap narrow-block">
+      <p class="eyebrow">{{ p.t("site.nav_about") }}</p>
+      <p class="about-text">{{ site.about }}</p>
+    </div>
   </section>
   {% endif %}
 
-  <main class="site-main">
-    {% if !site.about.is_empty() %}
-    <section id="about" class="site-section">
-      <h2>{{ p.t("site.nav_about") }}</h2>
-      <p class="pre about">{{ site.about }}</p>
-    </section>
-    {% endif %}
-
-    {% if !advantages.is_empty() %}
-    <section id="why" class="site-section">
-      <h2>{{ p.t("site.why_us") }}</h2>
-      <div class="why-grid">
-        {% for a in advantages %}
-        <div class="why-card">
-          <span class="why-mark" aria-hidden="true">{{ loop.index }}</span>
-          <h3>{{ a.head }}</h3>
-          {% if !a.body.is_empty() %}<p>{{ a.body }}</p>{% endif %}
-        </div>
-        {% endfor %}
+  <section id="courses" class="block soft">
+    <div class="wrap">
+      <div class="block-head">
+        <p class="eyebrow">{{ p.t("site.nav_courses") }}</p>
+        <h2>{{ p.t("site.courses_title") }}</h2>
       </div>
-    </section>
-    {% endif %}
-
-    <section id="courses" class="site-section">
-      <h2>{{ p.t("site.nav_courses") }}</h2>
       {% if courses.is_empty() %}
-      <p class="muted">{{ p.t("site.no_courses") }}</p>
+      <p class="muted center">{{ p.t("site.no_courses") }}</p>
       {% else %}
-      <div class="course-grid">
+      <div class="courses">
         {% for c in courses %}
-        <article class="course-card">
-          <h3>{{ c.name }}</h3>
-          {% if site.show_prices %}<p class="course-price">{{ p.money(c.price) }} <small>/ {{ p.t("site.per_month") }}</small></p>{% endif %}
-          {% if c.groups.is_empty() %}
-          <p class="muted small">{{ p.t("site.groups_forming") }}</p>
-          {% else %}
-          <ul class="course-groups">
-            {% for g in c.groups %}
-            <li><span>{{ g.days }}</span> <strong>{{ g.time }}</strong>{% if site.show_teachers %}<small>{{ g.teacher }}</small>{% endif %}</li>
-            {% endfor %}
-          </ul>
-          {% endif %}
+        <article class="course theme-{{ c.theme }}">
+          <div class="course-top"><span class="course-letter" aria-hidden="true">{{ c.initial() }}</span></div>
+          <div class="course-body">
+            <h3>{{ c.name }}</h3>
+            {% if site.show_prices %}<p class="price">{{ p.money(c.price) }} <span>/ {{ p.t("site.per_month") }}</span></p>{% endif %}
+            {% if c.groups.is_empty() %}
+            <p class="muted small">{{ p.t("site.groups_forming") }}</p>
+            {% else %}
+            <ul class="times">
+              {% for g in c.groups %}
+              <li><span class="days">{{ g.days }}</span><strong>{{ g.time }}</strong>{% if site.show_teachers %}<small>{{ g.teacher }}</small>{% endif %}</li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </div>
         </article>
         {% endfor %}
       </div>
       {% endif %}
-    </section>
+    </div>
+  </section>
 
-    {% if !results.is_empty() %}
-    <section id="results" class="site-section">
-      <h2>{{ p.t("site.results") }}</h2>
-      <div class="results-band">
-        {% for r in results %}
-        <div><strong>{{ r.head }}</strong>{% if !r.body.is_empty() %}<span>{{ r.body }}</span>{% endif %}</div>
-        {% endfor %}
+  {% if !results.is_empty() %}
+  <section id="results" class="block dark">
+    <div class="wrap">
+      <div class="block-head">
+        <p class="eyebrow">{{ p.t("site.results") }}</p>
       </div>
-    </section>
-    {% endif %}
+      <div class="results">
+        {% for r in results %}<div><strong>{{ r.head }}</strong>{% if !r.body.is_empty() %}<span>{{ r.body }}</span>{% endif %}</div>{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
 
-    {% if site.show_teachers && !teachers.is_empty() %}
-    <section id="teachers" class="site-section">
-      <h2>{{ p.t("site.teachers") }}</h2>
-      <div class="teacher-grid">
+  {% if site.show_teachers && !teachers.is_empty() %}
+  <section id="teachers" class="block">
+    <div class="wrap">
+      <div class="block-head">
+        <p class="eyebrow">{{ p.t("site.teachers") }}</p>
+        <h2>{{ p.t("site.teachers_title") }}</h2>
+      </div>
+      <div class="people">
         {% for t in teachers %}
-        <div class="teacher-card">
-          <span class="avatar" aria-hidden="true">{{ t.name.chars().next().unwrap_or('?') }}</span>
-          <div><strong>{{ t.name }}</strong>{% if !t.courses.is_empty() %}<small>{{ t.courses }}</small>{% endif %}</div>
+        <div class="person theme-{{ loop.index0 % 4 }}">
+          <span class="person-avatar" aria-hidden="true">{{ t.name.chars().next().unwrap_or('?') }}</span>
+          <strong>{{ t.name }}</strong>
+          {% if !t.courses.is_empty() %}<span class="person-subject">{{ t.courses }}</span>{% endif %}
         </div>
         {% endfor %}
       </div>
-    </section>
-    {% endif %}
+    </div>
+  </section>
+  {% endif %}
 
-    {% if !testimonials.is_empty() %}
-    <section id="reviews" class="site-section">
-      <h2>{{ p.t("site.testimonials") }}</h2>
-      <div class="quote-grid">
+  {% if !testimonials.is_empty() %}
+  <section id="reviews" class="block warm">
+    <div class="wrap">
+      <div class="block-head">
+        <p class="eyebrow">{{ p.t("site.testimonials") }}</p>
+        <h2>{{ p.t("site.reviews_title") }}</h2>
+      </div>
+      <div class="reviews">
         {% for q in testimonials %}
-        <figure class="quote">
+        <figure class="review">
           <blockquote>{% if q.body.is_empty() %}{{ q.head }}{% else %}{{ q.body }}{% endif %}</blockquote>
-          {% if !q.body.is_empty() %}<figcaption>{{ q.head }}</figcaption>{% endif %}
+          {% if !q.body.is_empty() %}
+          <figcaption><span class="review-avatar" aria-hidden="true">{{ q.head.chars().next().unwrap_or('?') }}</span>{{ q.head }}</figcaption>
+          {% endif %}
         </figure>
         {% endfor %}
       </div>
-    </section>
-    {% endif %}
+    </div>
+  </section>
+  {% endif %}
 
-    {% if !faq.is_empty() %}
-    <section id="faq" class="site-section">
-      <h2>{{ p.t("site.faq") }}</h2>
+  {% if !faq.is_empty() %}
+  <section id="faq" class="block">
+    <div class="wrap narrow-block">
+      <div class="block-head">
+        <p class="eyebrow">{{ p.t("site.faq") }}</p>
+        <h2>{{ p.t("site.faq_title") }}</h2>
+      </div>
       <div class="faq">
         {% for f in faq %}
-        <details>
+        <details{% if loop.first %} open{% endif %}>
           <summary>{{ f.head }}</summary>
           {% if !f.body.is_empty() %}<p>{{ f.body }}</p>{% endif %}
         </details>
         {% endfor %}
       </div>
-    </section>
-    {% endif %}
+    </div>
+  </section>
+  {% endif %}
 
-    <section class="cta-band">
-      <div>
-        <h2>{{ p.t("site.cta_title") }}</h2>
-        <p>{{ p.t("site.cta_text") }}</p>
+  <section class="block">
+    <div class="wrap">
+      <div class="cta">
+        <div>
+          <h2>{{ p.t("site.cta_title") }}</h2>
+          <p>{{ p.t("site.cta_text") }}</p>
+        </div>
+        <div class="row-buttons">
+          {% if let Some(phone) = phones.first() %}<a class="btn btn-accent btn-big" href="{{ phone.href }}">{{ p.t("site.call") }}: {{ phone.text }}</a>{% endif %}
+          {% if !site.telegram_url.is_empty() %}<a class="btn btn-glass btn-big" href="{{ site.telegram_url }}" rel="noopener noreferrer">Telegram</a>{% endif %}
+          {% if phones.is_empty() && site.telegram_url.is_empty() %}<a class="btn btn-accent btn-big" href="#contacts">{{ p.t("site.nav_contacts") }}</a>{% endif %}
+        </div>
       </div>
-      <div class="buttons">
-        {% if let Some(phone) = phones.first() %}<a class="button primary big" href="{{ phone.href }}">{{ p.t("site.call") }}: {{ phone.text }}</a>{% endif %}
-        {% if !site.telegram_url.is_empty() %}<a class="button big" href="{{ site.telegram_url }}" rel="noopener noreferrer">Telegram</a>{% endif %}
-        {% if phones.is_empty() && site.telegram_url.is_empty() %}<a class="button primary big" href="#contacts">{{ p.t("site.nav_contacts") }}</a>{% endif %}
-      </div>
-    </section>
+    </div>
+  </section>
 
-    {% if has_contacts() %}
-    <section id="contacts" class="site-section contacts">
-      <h2>{{ p.t("site.nav_contacts") }}</h2>
-      <div class="contact-grid">
+  {% if has_contacts() %}
+  <section id="contacts" class="block soft">
+    <div class="wrap">
+      <div class="block-head">
+        <p class="eyebrow">{{ p.t("site.nav_contacts") }}</p>
+        <h2>{{ p.t("site.contacts_title") }}</h2>
+      </div>
+      <div class="contacts">
         {% if !site.address.is_empty() %}
-        <div class="contact-card">
+        <div class="contact">
+          <span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
           <h3>{{ p.t("site.address") }}</h3>
           <p>{{ site.address }}</p>
-          {% if let Some(link) = map_link %}<a class="button" href="{{ link }}" rel="noopener noreferrer">{{ p.t("site.open_map") }}</a>{% endif %}
+          {% if let Some(link) = map_link %}<a class="btn btn-outline" href="{{ link }}" rel="noopener noreferrer">{{ p.t("site.open_map") }}</a>{% endif %}
         </div>
         {% endif %}
-        {% if !phones.is_empty() || !site.hours.is_empty() %}
-        <div class="contact-card">
-          {% if !phones.is_empty() %}
+        {% if !phones.is_empty() %}
+        <div class="contact">
+          <span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg></span>
           <h3>{{ p.t("site.phones") }}</h3>
           {% for ph in phones %}<p><a href="{{ ph.href }}">{{ ph.text }}</a></p>{% endfor %}
-          {% endif %}
-          {% if !site.hours.is_empty() %}<h3>{{ p.t("site.hours") }}</h3><p class="pre">{{ site.hours }}</p>{% endif %}
+        </div>
+        {% endif %}
+        {% if !site.hours.is_empty() %}
+        <div class="contact">
+          <span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+          <h3>{{ p.t("site.hours") }}</h3>
+          <p class="pre">{{ site.hours }}</p>
         </div>
         {% endif %}
         {% if !site.telegram_url.is_empty() || !site.instagram_url.is_empty() %}
-        <div class="contact-card">
+        <div class="contact">
+          <span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/></svg></span>
           <h3>{{ p.t("site.follow") }}</h3>
           {% if !site.telegram_url.is_empty() %}<p><a href="{{ site.telegram_url }}" rel="noopener noreferrer">Telegram</a></p>{% endif %}
           {% if !site.instagram_url.is_empty() %}<p><a href="{{ site.instagram_url }}" rel="noopener noreferrer">Instagram</a></p>{% endif %}
         </div>
         {% endif %}
       </div>
-    </section>
-    {% endif %}
-  </main>
+    </div>
+  </section>
+  {% endif %}
 
-  <footer class="site-foot">
-    <span>&copy; {{ p.today.year() }} {{ p.centre }}</span>
-    <a href="{{ account_href() }}">{{ account_label() }}</a>
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div class="foot-brand">
+        <a class="logo" href="/"><img src="/static/icon.svg?v={{ p.version() }}" alt="" width="32" height="32"><span>{{ p.centre }}</span></a>
+        <p>{{ tagline() }}</p>
+      </div>
+      <nav class="foot-links" aria-label="{{ p.centre }}">
+        <a href="#courses">{{ p.t("site.nav_courses") }}</a>
+        {% if !faq.is_empty() %}<a href="#faq">{{ p.t("site.faq") }}</a>{% endif %}
+        {% if has_contacts() %}<a href="#contacts">{{ p.t("site.nav_contacts") }}</a>{% endif %}
+        <a href="{{ account_href() }}">{{ account_label() }}</a>
+      </nav>
+      <div class="foot-contacts">
+        {% for ph in phones %}<p><a href="{{ ph.href }}">{{ ph.text }}</a></p>{% endfor %}
+        {% if !site.address.is_empty() %}<p>{{ site.address }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="wrap foot-bottom">&copy; {{ p.today.year() }} {{ p.centre }}</div>
   </footer>
+  <script src="/static/site.js?v={{ p.version() }}"></script>
 </body>
 </html>
