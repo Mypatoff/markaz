@@ -61,3 +61,5 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - [x] Phase 6: window + tray, single instance, backups page, password reset, updater, installer, release
 - [x] Phase 7: Telegram bot
 - [x] After 7: the public website at `/` (Settings > Website); the desk's start page moved to `/dashboard`
+- [x] Website sections (why us, results, reviews, questions, trial-lesson band) with sample text in
+      `site.sample.*` until the centre writes its own

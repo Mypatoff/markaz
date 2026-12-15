@@ -601,3 +601,52 @@ body.site { background: #fff; }
 /* The numbers strip is pulled up into the hero: leave room for it, and line the text up with it. */
 .hero { padding-bottom: calc(clamp(3rem, 9vw, 6.5rem) + 2.25rem); }
 .hero-inner { padding: 0 1rem; }
+
+/* website: why us, results, reviews, questions, call to action */
+.why-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.why-card { padding: 1.25rem; border-radius: 14px; background: var(--accent-soft); }
+.why-card h3 { margin: 0.6rem 0 0.35rem; font-size: 1.1rem; }
+.why-card p { margin: 0; color: #2f3b47; }
+.why-mark {
+  display: grid; place-items: center;
+  width: 2.2rem; height: 2.2rem; border-radius: 10px;
+  background: var(--accent); color: #fff; font-weight: 700;
+}
+.results-band {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.results-band div { background: var(--surface); padding: 1.25rem; display: grid; gap: 0.2rem; }
+.results-band strong { font-size: 2rem; color: var(--accent-strong); line-height: 1.1; }
+.results-band span { color: var(--muted); }
+.quote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.quote { margin: 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.quote blockquote { margin: 0 0 0.75rem; font-size: 1.02rem; }
+.quote blockquote::before { content: "\201C"; color: var(--accent); font-size: 2rem; line-height: 0; vertical-align: -0.4rem; margin-right: 0.15rem; }
+.quote figcaption { color: var(--muted); font-weight: 600; font-size: 0.92rem; }
+.faq { display: grid; gap: 0.5rem; max-width: 46rem; }
+.faq details { border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem 1rem; background: var(--surface); }
+.faq summary { cursor: pointer; font-weight: 600; list-style-position: inside; }
+.faq details[open] summary { margin-bottom: 0.5rem; color: var(--accent-strong); }
+.faq p { margin: 0; color: #2f3b47; }
+.cta-band {
+  margin: 2.5rem 0 0;
+  padding: 1.75rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0b5c56, #14907f);
+  color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.cta-band h2 { margin: 0 0 0.3rem; font-size: 1.45rem; }
+.cta-band p { margin: 0; opacity: 0.9; }
+.cta-band .button.primary { background: #fff; border-color: #fff; color: var(--accent-strong); }
+.cta-band .button:not(.primary) { background: transparent; border-color: rgba(255, 255, 255, 0.6); color: #fff; }

@@ -38,6 +38,23 @@
       <label>Instagram<input name="instagram_url" value="{{ site.instagram_url }}" placeholder="https://instagram.com/..."></label>
     </div>
     <fieldset>
+      <legend>{{ p.t("site.sections") }}</legend>
+      <p class="small muted">{{ p.t("site.format_hint") }}</p>
+      <label>{{ p.t("site.why_us") }}
+        <textarea name="advantages" rows="4" placeholder="{{ p.t("site.sample.advantages") }}">{{ site.advantages }}</textarea>
+      </label>
+      <label>{{ p.t("site.results") }}
+        <textarea name="results" rows="4" placeholder="{{ p.t("site.sample.results") }}">{{ site.results }}</textarea>
+      </label>
+      <label>{{ p.t("site.testimonials") }}
+        <textarea name="testimonials" rows="4" placeholder="{{ p.t("site.sample.testimonials") }}">{{ site.testimonials }}</textarea>
+      </label>
+      <label>{{ p.t("site.faq") }}
+        <textarea name="faq" rows="4" placeholder="{{ p.t("site.sample.faq") }}">{{ site.faq }}</textarea>
+      </label>
+      <label class="check"><input type="checkbox" name="show_samples"{% if site.show_samples %} checked{% endif %}> {{ p.t("site.show_samples") }}</label>
+    </fieldset>
+    <fieldset>
       <legend>{{ p.t("site.show") }}</legend>
       <label class="check"><input type="checkbox" name="show_stats"{% if site.show_stats %} checked{% endif %}> {{ p.t("site.show_stats") }}</label>
       <label class="check"><input type="checkbox" name="show_prices"{% if site.show_prices %} checked{% endif %}> {{ p.t("site.show_prices") }}</label>

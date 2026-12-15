@@ -167,3 +167,56 @@ async fn the_owner_writes_the_website() {
     assert_eq!(app.get("/", None).await.location(), "/login");
     assert_eq!(app.get("/", Some(&owner)).await.status, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn sample_sections_until_the_centre_writes_its_own() {
+    let (app, owner) = centre().await;
+    // A new website shows every section with sample text.
+    let page = app.get("/", None).await;
+    for text in [
+        "Why choose us",
+        "Small groups",
+        "Our results",
+        "120+",
+        "What parents say",
+        "Questions and answers",
+        "Is there a trial lesson?",
+        "Come to a free trial lesson",
+    ] {
+        assert!(page.body.contains(text), "{text}");
+    }
+    // In the visitor's language.
+    let russian = app.get("/", Some("lang=ru")).await;
+    assert!(russian.body.contains("Почему мы") && russian.body.contains("Небольшие группы"));
+
+    // The centre's own lines replace a section's sample; the others stay samples.
+    let mut form = vec![
+        ("published", "on"),
+        ("show_stats", "on"),
+        ("show_samples", "on"),
+        (
+            "advantages",
+            "Robotics lab | Real robots in every lesson\nSummer camp",
+        ),
+    ];
+    app.post("/settings/website", &form, Some(&owner)).await;
+    let page = app.get("/", None).await;
+    assert!(
+        page.body.contains("Robotics lab") && page.body.contains("Real robots in every lesson")
+    );
+    assert!(page.body.contains("Summer camp"));
+    assert!(
+        !page.body.contains("Small groups"),
+        "the sample is replaced"
+    );
+    assert!(page.body.contains("What parents say"), "other samples stay");
+
+    // Samples off: only what the centre wrote is shown.
+    form.retain(|(name, _)| *name != "show_samples");
+    app.post("/settings/website", &form, Some(&owner)).await;
+    let page = app.get("/", None).await;
+    assert!(page.body.contains("Robotics lab"));
+    assert!(!page.body.contains("What parents say"));
+    assert!(!page.body.contains("Questions and answers"));
+    assert!(!page.body.contains("120+"));
+}

@@ -17,6 +17,14 @@ their phones over the centre's Wi-Fi. It works without the internet.
   for the owner and reception, and "My lessons" (`/t`) for teachers. Logging in takes the owner and
   reception to the dashboard.
 - Before the first-run setup, `/` leads to the setup.
+- More sections, written by the owner one item per line as `first part | second part`: "Why choose us"
+  (title | text), "Our results" (number | what), "What parents say" (name | words) and "Questions and
+  answers" (question | answer, opened by a tap), plus a "Come to a free trial lesson" band with the call
+  and Telegram buttons. At most 8 items each.
+- **Sample text**: while a section is empty and "Show the sample text" is ticked (the default), the site
+  shows believable sample text there, in the visitor's language, so a new centre's site looks finished;
+  the centre replaces it with its own. Unticking hides every section the owner has not filled in. The
+  sample text is shown greyed in the empty boxes of the Website tab.
 
 ## 1. Users and roles
 

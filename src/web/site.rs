@@ -14,7 +14,7 @@ use crate::error::AppResult;
 use crate::i18n::{self, Lang};
 use crate::state::AppState;
 use crate::store::groups::{Filter, GroupStatus};
-use crate::store::website::Website;
+use crate::store::website::{Item, Website, parse_items};
 use crate::{audit, format, store};
 
 // ---------------------------------------------------------------------------------- the public page
@@ -56,6 +56,22 @@ struct HomePage {
     /// Where "Open in the map" goes (the owner's link, or a search for the address).
     map_link: Option<String>,
     phones: Vec<PhoneLink>,
+    advantages: Vec<Item>,
+    results: Vec<Item>,
+    testimonials: Vec<Item>,
+    faq: Vec<Item>,
+}
+
+/// A section's items: the owner's own lines, or (while samples are on) the sample text in the
+/// visitor's language, or nothing (the section is then not shown).
+fn section(own: &str, sample_key: &str, site: &Website, lang: Lang) -> Vec<Item> {
+    if !own.trim().is_empty() {
+        parse_items(own)
+    } else if site.show_samples {
+        parse_items(i18n::get(lang, sample_key))
+    } else {
+        vec![]
+    }
 }
 
 /// A phone number as written, and its `tel:` address.
@@ -194,7 +210,12 @@ pub async fn home(State(state): State<AppState>, jar: CookieJar) -> AppResult<Re
             text: text.to_owned(),
         })
         .collect();
+    let lang = p.lang;
     render(HomePage {
+        advantages: section(&site.advantages, "site.sample.advantages", &site, lang),
+        results: section(&site.results, "site.sample.results", &site, lang),
+        testimonials: section(&site.testimonials, "site.sample.testimonials", &site, lang),
+        faq: section(&site.faq, "site.sample.faq", &site, lang),
         p,
         site,
         stats,
@@ -233,6 +254,16 @@ pub struct WebsiteForm {
     show_prices: Option<String>,
     #[serde(default)]
     show_teachers: Option<String>,
+    #[serde(default)]
+    advantages: String,
+    #[serde(default)]
+    results: String,
+    #[serde(default)]
+    testimonials: String,
+    #[serde(default)]
+    faq: String,
+    #[serde(default)]
+    show_samples: Option<String>,
 }
 
 #[derive(Template)]
@@ -336,6 +367,11 @@ pub async fn save(
         show_stats: ticked(&form.show_stats),
         show_prices: ticked(&form.show_prices),
         show_teachers: ticked(&form.show_teachers),
+        advantages: limited(&form.advantages, 3000, &mut errors, lang),
+        results: limited(&form.results, 3000, &mut errors, lang),
+        testimonials: limited(&form.testimonials, 3000, &mut errors, lang),
+        faq: limited(&form.faq, 3000, &mut errors, lang),
+        show_samples: ticked(&form.show_samples),
     };
     if !errors.is_empty() {
         return website_page(&state, &user, site, errors, None).await;

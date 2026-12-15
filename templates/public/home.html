@@ -17,6 +17,7 @@
     <nav class="site-nav">
       <a href="#courses">{{ p.t("site.nav_courses") }}</a>
       {% if !site.about.is_empty() %}<a href="#about">{{ p.t("site.nav_about") }}</a>{% endif %}
+      {% if !faq.is_empty() %}<a href="#faq">{{ p.t("site.faq") }}</a>{% endif %}
       {% if has_contacts() %}<a href="#contacts">{{ p.t("site.nav_contacts") }}</a>{% endif %}
     </nav>
     <div class="site-head-right">
@@ -59,6 +60,21 @@
     </section>
     {% endif %}
 
+    {% if !advantages.is_empty() %}
+    <section id="why" class="site-section">
+      <h2>{{ p.t("site.why_us") }}</h2>
+      <div class="why-grid">
+        {% for a in advantages %}
+        <div class="why-card">
+          <span class="why-mark" aria-hidden="true">{{ loop.index }}</span>
+          <h3>{{ a.head }}</h3>
+          {% if !a.body.is_empty() %}<p>{{ a.body }}</p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
     <section id="courses" class="site-section">
       <h2>{{ p.t("site.nav_courses") }}</h2>
       {% if courses.is_empty() %}
@@ -84,6 +100,17 @@
       {% endif %}
     </section>
 
+    {% if !results.is_empty() %}
+    <section id="results" class="site-section">
+      <h2>{{ p.t("site.results") }}</h2>
+      <div class="results-band">
+        {% for r in results %}
+        <div><strong>{{ r.head }}</strong>{% if !r.body.is_empty() %}<span>{{ r.body }}</span>{% endif %}</div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
     {% if site.show_teachers && !teachers.is_empty() %}
     <section id="teachers" class="site-section">
       <h2>{{ p.t("site.teachers") }}</h2>
@@ -97,6 +124,46 @@
       </div>
     </section>
     {% endif %}
+
+    {% if !testimonials.is_empty() %}
+    <section id="reviews" class="site-section">
+      <h2>{{ p.t("site.testimonials") }}</h2>
+      <div class="quote-grid">
+        {% for q in testimonials %}
+        <figure class="quote">
+          <blockquote>{% if q.body.is_empty() %}{{ q.head }}{% else %}{{ q.body }}{% endif %}</blockquote>
+          {% if !q.body.is_empty() %}<figcaption>{{ q.head }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if !faq.is_empty() %}
+    <section id="faq" class="site-section">
+      <h2>{{ p.t("site.faq") }}</h2>
+      <div class="faq">
+        {% for f in faq %}
+        <details>
+          <summary>{{ f.head }}</summary>
+          {% if !f.body.is_empty() %}<p>{{ f.body }}</p>{% endif %}
+        </details>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="cta-band">
+      <div>
+        <h2>{{ p.t("site.cta_title") }}</h2>
+        <p>{{ p.t("site.cta_text") }}</p>
+      </div>
+      <div class="buttons">
+        {% if let Some(phone) = phones.first() %}<a class="button primary big" href="{{ phone.href }}">{{ p.t("site.call") }}: {{ phone.text }}</a>{% endif %}
+        {% if !site.telegram_url.is_empty() %}<a class="button big" href="{{ site.telegram_url }}" rel="noopener noreferrer">Telegram</a>{% endif %}
+        {% if phones.is_empty() && site.telegram_url.is_empty() %}<a class="button primary big" href="#contacts">{{ p.t("site.nav_contacts") }}</a>{% endif %}
+      </div>
+    </section>
 
     {% if has_contacts() %}
     <section id="contacts" class="site-section contacts">
