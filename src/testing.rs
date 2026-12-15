@@ -55,7 +55,7 @@ impl TestApp {
         let db = crate::db::open_in_memory()
             .await
             .expect("in-memory database");
-        let state = AppState::new(db, UtcOffset::from_hms(5, 0, 0).unwrap());
+        let state = AppState::new(db, UtcOffset::from_hms(5, 0, 0).unwrap(), 8090);
         let router = crate::app(state.clone());
         TestApp { state, router }
     }

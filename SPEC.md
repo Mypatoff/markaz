@@ -67,14 +67,28 @@ before logging in, per browser (cookie). The centre's default language is set in
 
 ## 4. Attendance (phase 3)
 
-- A group has a lesson on a date when that weekday is one of its weekdays, the date is within the
-  group's start..end dates, and the date is not a centre **day off** (for example Navruz).
-- A lesson row is created when its attendance is first opened. A lesson can be cancelled; an extra
-  (make-up) lesson can be added on any date by owner or reception.
-- Each enrolled student gets one mark per lesson: present, absent, late or excused.
-- Teachers can mark only their own groups, and only today's and yesterday's lessons. Owner and
-  reception can mark any date.
-- Settings shows the address phones should open (for example `http://192.168.1.10:8090`) and a QR code.
+- A group has a lesson on a date when it is active, that weekday is one of its weekdays, the date is
+  within the group's start..end dates, and the date is not a centre **day off** (Settings > Days off,
+  owner only; for example Navruz).
+- A lesson row is made when its attendance is first saved, when it is marked "not held", or for an
+  extra (make-up) lesson. It keeps the group's time of that moment, so a later timetable change does not
+  rewrite the past. One lesson per group per day.
+- **Attendance** (desk menu): the lessons of one day (today, or any day picked), each with its state:
+  not marked, "came/students" (for example 12/14), or not held.
+- **Marking**: each student who is in the group that day gets one mark: present, absent, late or excused
+  (a "Mark everyone present" button fills the rest). Saving again replaces marks. Marks are only taken for
+  students who are in the group that day.
+- **Not held** (desk): a lesson can be marked as not held and back; a not-held lesson cannot be marked.
+- **Make-up lesson** (desk, on the group's page): a lesson on a day the group does not normally meet.
+- **Who**: the owner and reception can mark any day. A teacher can open and mark only their own groups'
+  lessons, and only today's and yesterday's; they cannot mark lessons as not held.
+- **Month grid** (group page): one row per student, one column per lesson of the month, a letter per
+  mark (`+` present, and per language: absent/late/excused), "not held" columns, and each student's share
+  of marked lessons they came to (present or late).
+- **Student card**: totals of each mark over all lessons held, and the 10 latest marks.
+- **Teachers' phones** (`/t`): today's and yesterday's lessons of their groups, and My groups (names of
+  their students only, no phone numbers, no money).
+- Settings shows the address phones should open (for example `http://192.168.1.10:8090`) and its QR code.
 
 ## 5. Money (phase 4)
 

@@ -188,6 +188,8 @@ pub struct CurrentUser {
     pub login: String,
     pub role: Role,
     pub language: Lang,
+    /// For a teacher's login: which teacher it is.
+    pub teacher_id: Option<i64>,
     /// Hash of this request's session token, so logging out can end exactly this session.
     pub token_hash: String,
 }

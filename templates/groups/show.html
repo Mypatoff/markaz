@@ -6,7 +6,10 @@
     <p class="crumbs"><a href="/groups">{{ p.t("nav.groups") }}</a></p>
     <h1>{{ group.name }}{% if !group.is_active() %} <span class="badge">{{ p.t("group.status_finished") }}</span>{% endif %}</h1>
   </div>
-  {% if p.is_owner() %}<a class="button" href="/groups/{{ group.id }}/edit">{{ p.t("common.edit") }}</a>{% endif %}
+  <div class="buttons">
+    <a class="button" href="/groups/{{ group.id }}/attendance">{{ p.t("attendance.month") }}</a>
+    {% if p.is_owner() %}<a class="button" href="/groups/{{ group.id }}/edit">{{ p.t("common.edit") }}</a>{% endif %}
+  </div>
 </div>
 {% include "notice.html" %}
 <section class="card">
@@ -62,4 +65,14 @@
   </form>
   {% endif %}
 </section>
+{% if group.is_active() %}
+<section class="card narrow-left">
+  <h2>{{ p.t("attendance.extra_title") }}</h2>
+  <p class="muted small">{{ p.t("attendance.extra_hint") }}</p>
+  <form method="post" action="/groups/{{ group.id }}/extra" class="form row-form flat">
+    <label>{{ p.t("attendance.date") }}<input type="date" name="day" value="{{ p.iso(p.today) }}" required></label>
+    <div><button type="submit">{{ p.t("attendance.extra_add") }}</button></div>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

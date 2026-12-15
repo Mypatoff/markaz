@@ -17,6 +17,7 @@
     {% if p.is_staff() %}
     <nav class="menu">
       <a href="/"{% if p.active == "dashboard" %} aria-current="page"{% endif %}>{{ p.t("nav.dashboard") }}</a>
+      <a href="/attendance"{% if p.active == "attendance" %} aria-current="page"{% endif %}>{{ p.t("nav.attendance") }}</a>
       <a href="/students"{% if p.active == "students" %} aria-current="page"{% endif %}>{{ p.t("nav.students") }}</a>
       <a href="/groups"{% if p.active == "groups" %} aria-current="page"{% endif %}>{{ p.t("nav.groups") }}</a>
       <a href="/timetable"{% if p.active == "timetable" %} aria-current="page"{% endif %}>{{ p.t("nav.timetable") }}</a>
@@ -28,6 +29,7 @@
     {% if p.is_teacher() %}
     <nav class="menu">
       <a href="/t"{% if p.active == "teacher" %} aria-current="page"{% endif %}>{{ p.t("nav.today") }}</a>
+      <a href="/t/groups"{% if p.active == "teacher_groups" %} aria-current="page"{% endif %}>{{ p.t("nav.my_groups") }}</a>
     </nav>
     {% endif %}
 

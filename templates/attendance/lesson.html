@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+{% block title %}{{ group.name }} &middot; {{ p.date(day) }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ back }}">&larr; {{ p.t("common.back") }}</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ group.name }}</h1>
+    <p class="muted lesson-when">{{ p.weekday(day) }}, {{ p.date(day) }} &middot; {{ time_text() }} &middot; {{ group.room_name }}{% if is_extra() %} &middot; {{ p.t("attendance.extra") }}{% endif %}</p>
+  </div>
+  {% if p.is_staff() %}
+  <div class="buttons">
+    <a class="button" href="/groups/{{ group.id }}/attendance?month={{ p.month_of(day) }}">{{ p.t("attendance.month") }}</a>
+    {% if is_cancelled() %}
+    <form method="post" action="/attendance/{{ group.id }}/{{ p.iso(day) }}/restore" class="inline-form"><button type="submit">{{ p.t("attendance.restore") }}</button></form>
+    {% else %}
+    <details class="popover right">
+      <summary class="button">{{ p.t("attendance.cancel") }}</summary>
+      <form method="post" action="/attendance/{{ group.id }}/{{ p.iso(day) }}/cancel" class="form">
+        <p class="small">{{ p.t("attendance.cancel_hint") }}</p>
+        <button type="submit" class="danger">{{ p.t("attendance.cancel") }}</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% include "notice.html" %}
+{% if let Some(off) = day_off %}
+<div class="alert info" role="status">{{ p.t("attendance.day_off") }}{% if !off.reason.is_empty() %}: {{ off.reason }}{% endif %}</div>
+{% endif %}
+{% if is_cancelled() %}
+<div class="alert error" role="status">{{ p.t("attendance.cancelled_hint") }}</div>
+{% endif %}
+{% if rows.is_empty() %}
+<section class="card"><p class="muted">{{ p.t("attendance.no_students") }}</p></section>
+{% else %}
+<form method="post" action="/attendance/{{ group.id }}/{{ p.iso(day) }}" class="marks">
+  {% if !is_cancelled() %}
+  <div class="marks-head">
+    <span class="muted small">{{ p.t("attendance.hint") }}</span>
+    <button type="button" class="small" data-all-present hidden>{{ p.t("attendance.all_present") }}</button>
+  </div>
+  {% endif %}
+  {% for r in rows %}
+  <fieldset class="mark-row">
+    <legend>{{ r.name }}</legend>
+    <div class="segmented">
+      {% for o in r.options %}
+      <label class="seg {{ o.code }}"><input type="radio" name="m{{ r.student_id }}" value="{{ o.code }}"{% if o.checked %} checked{% endif %}{% if is_cancelled() %} disabled{% endif %}><span>{{ o.label }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  {% if !is_cancelled() %}
+  <div class="save-bar"><button type="submit" class="primary">{{ p.t("attendance.save") }}</button></div>
+  {% endif %}
+</form>
+<script src="/static/attendance.js?v={{ p.version() }}"></script>
+{% endif %}
+{% endblock %}

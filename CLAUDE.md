@@ -17,6 +17,8 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - Template helpers are methods on `Page` (`p.money(..)`, `p.date(..)`, `p.days(..)`); askama passes
   their arguments by reference, so they take `&i64`, `&Date`.
 - After a POST, redirect with `redirect_ok(path, "key")` / `redirect_err`, which shows `notice.<key>`.
+- Template-struct methods can be called bare in templates (`{% if is_cancelled() %}`); a method's result
+  is passed by value, a field by reference, so wrap such calls in a template-struct method if needed.
 - `src/testing.rs` test helpers: an app on a fresh in-memory database, requests with cookies.
 
 ## Rules
@@ -41,7 +43,7 @@ UI languages in `i18n/{uz,ru,en}.json`.
 ## Progress
 - [x] Phase 1: skeleton, database, languages, owner setup, login/logout, roles, settings
 - [x] Phase 2: courses, rooms, teachers, users, groups + conflict check, students, enrolment, timetable, daily backup
-- [ ] Phase 3: attendance, days off, teacher phone pages, LAN address + QR
+- [x] Phase 3: attendance, days off, teacher phone pages, LAN address + QR
 - [ ] Phase 4: charges + proration, payments + receipt, cancel/refund/adjustment, debtors, cash today
 - [ ] Phase 5: dashboard, reports, teacher pay, Excel export/import
 - [ ] Phase 6: window + tray, single instance, backups page, password reset, updater, installer, release

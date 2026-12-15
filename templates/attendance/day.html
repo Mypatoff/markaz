@@ -1,0 +1,36 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("nav.attendance") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ p.t("nav.attendance") }}</h1>
+  <form method="get" action="/attendance" class="filters">
+    <a class="button" href="/attendance?date={{ p.iso(prev) }}" title="{{ p.t("attendance.prev_day") }}">&larr;</a>
+    <input type="date" name="date" value="{{ p.iso(day) }}" aria-label="{{ p.t("attendance.date") }}">
+    <button type="submit">{{ p.t("common.show") }}</button>
+    <a class="button" href="/attendance?date={{ p.iso(next) }}" title="{{ p.t("attendance.next_day") }}">&rarr;</a>
+  </form>
+</div>
+<p class="day-title">{{ p.weekday(day) }}, {{ p.date(day) }}{% if day == p.today %} &middot; {{ p.t("attendance.today") }}{% endif %}</p>
+{% if let Some(off) = day_off %}
+<div class="alert info" role="status">{{ p.t("attendance.day_off") }}{% if !off.reason.is_empty() %}: {{ off.reason }}{% endif %}</div>
+{% endif %}
+<section class="card">
+  {% if lessons.is_empty() %}
+  <p class="muted">{{ p.t("attendance.no_lessons") }}</p>
+  {% else %}
+  <div class="lesson-list">
+    {% for l in lessons %}
+    <a class="lesson-row" href="{{ l.url() }}">
+      <span class="time">{{ p.time_range(l.start_minute, l.length_minutes) }}</span>
+      <span class="what"><strong>{{ l.group.name }}</strong><small>{{ l.group.teacher_name }} &middot; {{ l.group.room_name }}{% if l.extra %} &middot; {{ p.t("attendance.extra") }}{% endif %}</small></span>
+      <span class="state">
+        {% if l.cancelled %}<span class="badge cancelled">{{ p.t("attendance.cancelled") }}</span>
+        {% else if l.is_marked() %}<span class="badge ok" title="{{ p.t("attendance.came") }}">&check; {{ l.came }}/{{ l.students }}</span>
+        {% else %}<span class="badge todo">{{ p.t("attendance.not_marked") }}</span>{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

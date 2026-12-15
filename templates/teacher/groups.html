@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("nav.my_groups") }}{% endblock %}
+{% block content %}
+<h1>{{ p.t("nav.my_groups") }}</h1>
+{% if groups.is_empty() %}
+<section class="card"><p class="muted">{{ p.t("group.none") }}</p></section>
+{% endif %}
+{% for tg in groups %}
+<section class="card">
+  <h2>{{ tg.group.name }}</h2>
+  <p class="muted">{{ p.days(tg.group.weekdays) }}, {{ p.time_range(tg.group.start_minute, tg.group.length_minutes) }} &middot; {{ tg.group.room_name }}</p>
+  {% if tg.students.is_empty() %}
+  <p class="muted">{{ p.t("group.no_students") }}</p>
+  {% else %}
+  <ol class="names">{% for name in tg.students %}<li>{{ name }}</li>{% endfor %}</ol>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

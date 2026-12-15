@@ -24,4 +24,15 @@
     <div><button type="submit" class="primary">{{ p.t("common.save") }}</button></div>
   </form>
 </section>
+<section class="card narrow-left">
+  <h2>{{ p.t("phones.title") }}</h2>
+  {% if let Some(url) = phone_url %}
+  <p>{{ p.t("phones.hint") }}</p>
+  <p class="phone-url"><strong>{{ url }}</strong></p>
+  <div class="qr">{{ qr_svg|safe }}</div>
+  <p class="muted small">{{ p.t("phones.same_wifi") }}</p>
+  {% else %}
+  <p class="muted">{{ p.t("phones.no_network") }}</p>
+  {% endif %}
+</section>
 {% endblock %}

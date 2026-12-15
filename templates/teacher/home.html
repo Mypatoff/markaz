@@ -1,8 +1,48 @@
 {% extends "layout.html" %}
 {% block title %}{{ p.t("nav.today") }}{% endblock %}
 {% block content %}
+<h1>{{ p.t_with("dashboard.welcome", "name", p.user_name()) }}</h1>
+{% include "notice.html" %}
+{% if !linked %}
+<section class="card"><p class="muted">{{ p.t("teacher.not_linked") }}</p></section>
+{% else %}
 <section class="card">
-  <h1>{{ p.t_with("dashboard.welcome", "name", p.user_name()) }}</h1>
-  <p class="muted">{{ p.t("teacher.next") }}</p>
+  <h2>{{ p.t("attendance.today") }} &middot; {{ p.weekday(p.today) }}, {{ p.date(p.today) }}</h2>
+  {% if today.is_empty() %}
+  <p class="muted">{{ p.t("teacher.no_lessons_today") }}</p>
+  {% else %}
+  <div class="lesson-list">
+    {% for l in today %}
+    <a class="lesson-row" href="{{ l.url() }}">
+      <span class="time">{{ p.time_range(l.start_minute, l.length_minutes) }}</span>
+      <span class="what"><strong>{{ l.group.name }}</strong><small>{{ l.group.room_name }}</small></span>
+      <span class="state">
+        {% if l.cancelled %}<span class="badge cancelled">{{ p.t("attendance.cancelled") }}</span>
+        {% else if l.is_marked() %}<span class="badge ok">&check; {{ l.came }}/{{ l.students }}</span>
+        {% else %}<span class="badge todo">{{ p.t("attendance.not_marked") }}</span>{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
 </section>
+{% if !yesterday.is_empty() %}
+<section class="card">
+  <h2>{{ p.t("teacher.yesterday") }}</h2>
+  <div class="lesson-list">
+    {% for l in yesterday %}
+    <a class="lesson-row" href="{{ l.url() }}">
+      <span class="time">{{ p.time_range(l.start_minute, l.length_minutes) }}</span>
+      <span class="what"><strong>{{ l.group.name }}</strong><small>{{ l.group.room_name }}</small></span>
+      <span class="state">
+        {% if l.cancelled %}<span class="badge cancelled">{{ p.t("attendance.cancelled") }}</span>
+        {% else if l.is_marked() %}<span class="badge ok">&check; {{ l.came }}/{{ l.students }}</span>
+        {% else %}<span class="badge todo">{{ p.t("attendance.not_marked") }}</span>{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endif %}
 {% endblock %}

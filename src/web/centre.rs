@@ -15,6 +15,7 @@ use crate::format;
 use crate::i18n::{self, Lang};
 use crate::state::AppState;
 use crate::store::courses::Course;
+use crate::store::days_off::DayOff;
 use crate::store::rooms::Room;
 use crate::store::teachers::{PayKind, Teacher, TeacherInput};
 use crate::store::users::{NewUser, UserRow};
@@ -818,4 +819,114 @@ pub async fn user_set_password(
     )
     .await?;
     Ok(redirect_ok("/settings/users", "password_set"))
+}
+
+// ---------------------------------------------------------------------------------- days off
+
+#[derive(Deserialize, Default)]
+pub struct DayOffForm {
+    day: String,
+    #[serde(default)]
+    reason: String,
+}
+
+#[derive(Template)]
+#[template(path = "centre/days_off.html")]
+struct DaysOffPage {
+    p: Page,
+    tab: &'static str,
+    days: Vec<DayOff>,
+    form: DayOffForm,
+    errors: Vec<String>,
+    notice: Option<super::Notice>,
+}
+
+async fn days_off_page(
+    state: &AppState,
+    user: &auth::CurrentUser,
+    form: DayOffForm,
+    errors: Vec<String>,
+    notice: Option<super::Notice>,
+) -> AppResult<Response> {
+    let p = Page::for_user(state, user, "settings", "/settings/days-off").await?;
+    // Last year's and the coming year's days off.
+    let from = p.today - time::Duration::days(366);
+    let to = p.today + time::Duration::days(366);
+    let days = store::days_off::between(&state.db, from, to).await?;
+    render(DaysOffPage {
+        p,
+        tab: "days_off",
+        days,
+        form,
+        errors,
+        notice,
+    })
+}
+
+pub async fn days_off(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+    Query(query): Query<NoticeQuery>,
+) -> AppResult<Response> {
+    let notice = query.notice(user.language);
+    days_off_page(&state, &user, DayOffForm::default(), vec![], notice).await
+}
+
+pub async fn day_off_add(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+    Form(form): Form<DayOffForm>,
+) -> AppResult<Response> {
+    let lang = user.language;
+    let day = format::parse_date(&form.day);
+    let reason = form.reason.trim().to_owned();
+    let mut errors = vec![];
+    if day.is_none() {
+        errors.push(i18n::get(lang, "dayoff.err_day").to_owned());
+    }
+    if reason.chars().count() > 60 {
+        errors.push(i18n::get(lang, "common.err_too_long").to_owned());
+    }
+    let (Some(day), true) = (day, errors.is_empty()) else {
+        return days_off_page(&state, &user, form, errors, None).await;
+    };
+    match store::days_off::add(&state.db, day, &reason).await {
+        Ok(()) => {}
+        Err(err) if store::is_unique_violation(&err) => {
+            let errors = vec![i18n::get(lang, "dayoff.err_taken").to_owned()];
+            return days_off_page(&state, &user, form, errors, None).await;
+        }
+        Err(err) => return Err(err.into()),
+    }
+    let details = format!("{} {reason}", format::iso_date(day));
+    audit::record(
+        &state.db,
+        state.now_unix(),
+        Some(user.id),
+        "day_off.added",
+        &details,
+    )
+    .await?;
+    Ok(redirect_ok("/settings/days-off", "saved"))
+}
+
+pub async fn day_off_remove(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+    Path(day): Path<String>,
+) -> AppResult<Response> {
+    let Some(day) = format::parse_date(&day) else {
+        return not_found_page(&state, &user).await;
+    };
+    store::days_off::remove(&state.db, day).await?;
+    let details = format::iso_date(day);
+    audit::record(
+        &state.db,
+        state.now_unix(),
+        Some(user.id),
+        "day_off.removed",
+        &details,
+    )
+    .await?;
+    Ok(redirect_ok("/settings/days-off", "saved"))
 }

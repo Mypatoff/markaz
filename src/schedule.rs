@@ -78,6 +78,41 @@ impl Slot {
     }
 }
 
+impl Slot {
+    /// True when the group has a lesson on `day` by its timetable: the weekday is one of its days
+    /// and the day is within its dates. (Days off are checked separately.)
+    pub fn meets_on(&self, day: Date) -> bool {
+        self.weekdays.has(day.weekday())
+            && day >= self.start_date
+            && self.end_date.is_none_or(|end| day <= end)
+    }
+
+    /// The timetable's lesson days from `from` to `to` (both included), leaving out `days_off`.
+    pub fn lesson_days(&self, from: Date, to: Date, days_off: &[Date]) -> Vec<Date> {
+        let mut days = vec![];
+        let mut day = from;
+        while day <= to {
+            if self.meets_on(day) && !days_off.contains(&day) {
+                days.push(day);
+            }
+            match day.next_day() {
+                Some(next) => day = next,
+                None => break,
+            }
+        }
+        days
+    }
+}
+
+/// The first and the last day of the month that `day` is in.
+pub fn month_bounds(day: Date) -> (Date, Date) {
+    let first = day.replace_day(1).expect("every month has a first day");
+    let last = day
+        .replace_day(day.month().length(day.year()))
+        .expect("every month has a last day");
+    (first, last)
+}
+
 fn dates_overlap(a_start: Date, a_end: Option<Date>, b_start: Date, b_end: Option<Date>) -> bool {
     a_end.is_none_or(|end| end >= b_start) && b_end.is_none_or(|end| end >= a_start)
 }
@@ -96,6 +131,51 @@ mod tests {
             start_date: date!(2026 - 01 - 01),
             end_date: None,
         }
+    }
+
+    #[test]
+    fn lesson_days_follow_the_weekdays_dates_and_days_off() {
+        // Mon/Wed/Fri from Wednesday 2 December 2026 to Friday 18 December.
+        let mut s = slot(&[1, 3, 5], 9 * 60, 90);
+        s.start_date = date!(2026 - 12 - 02);
+        s.end_date = Some(date!(2026 - 12 - 18));
+        assert!(s.meets_on(date!(2026 - 12 - 02)));
+        assert!(!s.meets_on(date!(2026 - 12 - 03))); // Thursday
+        assert!(!s.meets_on(date!(2026 - 11 - 30))); // a Monday before the start
+        assert!(!s.meets_on(date!(2026 - 12 - 21))); // a Monday after the end
+        let days = s.lesson_days(
+            date!(2026 - 12 - 01),
+            date!(2026 - 12 - 31),
+            &[date!(2026 - 12 - 07)],
+        );
+        assert_eq!(
+            days,
+            vec![
+                date!(2026 - 12 - 02),
+                date!(2026 - 12 - 04),
+                date!(2026 - 12 - 09),
+                date!(2026 - 12 - 11),
+                date!(2026 - 12 - 14),
+                date!(2026 - 12 - 16),
+                date!(2026 - 12 - 18),
+            ]
+        );
+    }
+
+    #[test]
+    fn month_bounds_know_month_lengths() {
+        assert_eq!(
+            month_bounds(date!(2026 - 12 - 15)),
+            (date!(2026 - 12 - 01), date!(2026 - 12 - 31))
+        );
+        assert_eq!(
+            month_bounds(date!(2028 - 02 - 10)),
+            (date!(2028 - 02 - 01), date!(2028 - 02 - 29))
+        );
+        assert_eq!(
+            month_bounds(date!(2027 - 02 - 28)),
+            (date!(2027 - 02 - 01), date!(2027 - 02 - 28))
+        );
     }
 
     #[test]

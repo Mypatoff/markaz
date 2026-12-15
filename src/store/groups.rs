@@ -58,6 +58,22 @@ impl Group {
     pub fn meets_on(&self, day: u8) -> bool {
         Weekdays::from_bits(self.weekdays).is_some_and(|w| w.has_day(day))
     }
+
+    /// When the group meets (`None` only if the stored weekdays were broken).
+    pub fn slot(&self) -> Option<Slot> {
+        Some(Slot {
+            weekdays: Weekdays::from_bits(self.weekdays)?,
+            start_minute: self.start_minute,
+            length_minutes: self.length_minutes,
+            start_date: self.start_date,
+            end_date: self.end_date,
+        })
+    }
+
+    /// The group has a lesson on `date` by its timetable (active, right weekday, within its dates).
+    pub fn has_lesson_on(&self, date: Date) -> bool {
+        self.is_active() && self.slot().is_some_and(|s| s.meets_on(date))
+    }
 }
 
 /// What the group form saves.
@@ -220,15 +236,8 @@ pub async fn clashes(
         if !same_room && !same_teacher {
             continue;
         }
-        let Some(weekdays) = Weekdays::from_bits(other.weekdays) else {
+        let Some(other_slot) = other.slot() else {
             continue;
-        };
-        let other_slot = Slot {
-            weekdays,
-            start_minute: other.start_minute,
-            length_minutes: other.length_minutes,
-            start_date: other.start_date,
-            end_date: other.end_date,
         };
         if slot.clashes_with(&other_slot) {
             found.push(Clash {

@@ -15,6 +15,7 @@ use crate::i18n::{self, Lang};
 use crate::state::AppState;
 use crate::store::enrollments::{DiscountKind, Enrollment};
 use crate::store::groups::{Filter, GroupStatus};
+use crate::store::lessons::Mark;
 use crate::store::students::{SEARCH_LIMIT, Student, StudentInput, StudentRow};
 use crate::{audit, store};
 
@@ -232,8 +233,29 @@ struct ShowPage {
     past: Vec<Enrollment>,
     /// Active groups the student is not in, for "Add to a group" and "Move".
     groups: Vec<Choice>,
+    /// How many times present / late / absent / excused, in every lesson held.
+    attendance: Vec<MarkTotal>,
+    /// The latest marks, newest first.
+    recent: Vec<RecentMark>,
     notice: Option<Notice>,
 }
+
+pub struct MarkTotal {
+    pub label: &'static str,
+    pub class: &'static str,
+    pub count: i64,
+}
+
+pub struct RecentMark {
+    pub day: Date,
+    pub group_id: i64,
+    pub group_name: String,
+    pub label: &'static str,
+    pub class: &'static str,
+}
+
+/// How many marks of the latest lessons the student card shows.
+const RECENT_MARKS: i64 = 10;
 
 pub async fn show(
     State(state): State<AppState>,
@@ -269,6 +291,29 @@ pub async fn show(
             Choice::new(g.id, label, false)
         })
         .collect();
+    let totals = store::lessons::totals_for_student(&state.db, id).await?;
+    let attendance = Mark::ALL
+        .iter()
+        .map(|&mark| MarkTotal {
+            label: i18n::get(p.lang, mark.label_key()),
+            class: mark.code(),
+            count: totals
+                .iter()
+                .find(|(m, _)| *m == mark)
+                .map_or(0, |(_, n)| *n),
+        })
+        .collect();
+    let recent = store::lessons::recent_for_student(&state.db, id, RECENT_MARKS)
+        .await?
+        .into_iter()
+        .map(|m| RecentMark {
+            day: m.day,
+            group_id: m.group_id,
+            group_name: m.group_name,
+            label: i18n::get(p.lang, m.status.label_key()),
+            class: m.status.code(),
+        })
+        .collect();
     render(ShowPage {
         notice: query.notice(p.lang),
         p,
@@ -276,6 +321,8 @@ pub async fn show(
         current,
         past,
         groups,
+        attendance,
+        recent,
     })
 }
 

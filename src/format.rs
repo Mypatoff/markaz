@@ -62,6 +62,17 @@ pub fn parse_date(text: &str) -> Option<Date> {
     Date::parse(text.trim(), format_description!("[year]-[month]-[day]")).ok()
 }
 
+/// `2026-12`, the month of a date (for links and `<input type="month">`).
+pub fn iso_month(date: Date) -> String {
+    date.format(format_description!("[year]-[month]"))
+        .expect("a date can always be formatted")
+}
+
+/// `2026-12` -> 1 December 2026.
+pub fn parse_month(text: &str) -> Option<Date> {
+    parse_date(&format!("{}-01", text.trim()))
+}
+
 /// `15.12.2026`, how dates are written in Uzbekistan.
 pub fn date(date: Date) -> String {
     date.format(format_description!("[day].[month].[year]"))
@@ -131,6 +142,14 @@ mod tests {
         assert_eq!(parse_date("2026-03-09"), Some(d));
         assert_eq!(parse_date("2026-02-30"), None);
         assert_eq!(parse_date("09.03.2026"), None);
+    }
+
+    #[test]
+    fn months() {
+        assert_eq!(iso_month(date!(2026 - 03 - 09)), "2026-03");
+        assert_eq!(parse_month("2026-03"), Some(date!(2026 - 03 - 01)));
+        assert_eq!(parse_month("2026-13"), None);
+        assert_eq!(parse_month("march"), None);
     }
 
     #[test]

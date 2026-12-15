@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("settings.tab_days_off") }}{% endblock %}
+{% block content %}
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+{% include "notice.html" %}
+<section class="card">
+  <h2>{{ p.t("settings.tab_days_off") }}</h2>
+  <p class="muted small">{{ p.t("dayoff.hint") }}</p>
+  {% if days.is_empty() %}
+  <p class="muted">{{ p.t("dayoff.none") }}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{ p.t("dayoff.day") }}</th><th>{{ p.t("dayoff.reason") }}</th><th></th></tr></thead>
+    <tbody>
+      {% for d in days %}
+      <tr{% if d.day < p.today %} class="inactive"{% endif %}>
+        <td>{{ p.date(d.day) }} <small class="muted">{{ p.weekday(d.day) }}</small></td>
+        <td>{{ d.reason }}</td>
+        <td class="actions">
+          <form method="post" action="/settings/days-off/{{ p.iso(d.day) }}/delete" class="inline-form">
+            <button type="submit" class="small">{{ p.t("common.remove") }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+<section class="card narrow-left">
+  <h2>{{ p.t("dayoff.add") }}</h2>
+  {% include "errors.html" %}
+  <form method="post" action="/settings/days-off" class="form">
+    <label>{{ p.t("dayoff.day") }}<input type="date" name="day" value="{{ form.day }}" required></label>
+    <label>{{ p.t("dayoff.reason") }}<input name="reason" value="{{ form.reason }}" maxlength="60" placeholder="{{ p.t("dayoff.reason_example") }}"></label>
+    <div><button type="submit" class="primary">{{ p.t("common.add") }}</button></div>
+  </form>
+</section>
+{% endblock %}

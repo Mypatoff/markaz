@@ -1,18 +1,20 @@
 //! The web pages: the router, what every page shows (`Page`), and things shared by all
 //! handlers (static files, the 403/404 pages, the language switch, safety headers).
 
+mod attendance;
 mod centre;
 mod dashboard;
 mod groups;
 mod login;
 mod settings;
 mod students;
-mod teacher;
 
 #[cfg(test)]
 mod http_tests;
 #[cfg(test)]
 mod phase2_tests;
+#[cfg(test)]
+mod phase3_tests;
 
 use askama::Template;
 use axum::Router;
@@ -103,7 +105,31 @@ pub fn app(state: AppState) -> Router {
         .route("/enrollments/{id}/discount", post(students::set_discount))
         .route("/account", get(settings::account))
         .route("/account/password", post(settings::change_password))
-        .route("/t", get(teacher::home))
+        .route("/t", get(attendance::teacher_home))
+        .route("/t/groups", get(attendance::teacher_groups))
+        .route("/attendance", get(attendance::day))
+        .route(
+            "/attendance/{group_id}/{date}",
+            get(attendance::lesson).post(attendance::save),
+        )
+        .route(
+            "/attendance/{group_id}/{date}/cancel",
+            post(attendance::cancel),
+        )
+        .route(
+            "/attendance/{group_id}/{date}/restore",
+            post(attendance::restore),
+        )
+        .route("/groups/{id}/extra", post(attendance::add_extra))
+        .route("/groups/{id}/attendance", get(attendance::month))
+        .route(
+            "/settings/days-off",
+            get(centre::days_off).post(centre::day_off_add),
+        )
+        .route(
+            "/settings/days-off/{day}/delete",
+            post(centre::day_off_remove),
+        )
         .route("/static/{*path}", get(static_file))
         .fallback(not_found)
         .layer(from_fn(check_origin))
@@ -215,6 +241,24 @@ impl Page {
 
     pub fn iso_or_empty(&self, date: &Option<Date>) -> String {
         date.map(format::iso_date).unwrap_or_default()
+    }
+
+    /// The weekday's full name, for example `Dushanba`.
+    pub fn weekday(&self, date: &Date) -> &'static str {
+        self.t(&format!("day.long.{}", date.weekday().number_from_monday()))
+    }
+
+    /// The weekday's short name, for example `Du`.
+    pub fn weekday_short(&self, date: &Date) -> &'static str {
+        self.t(&format!(
+            "day.short.{}",
+            date.weekday().number_from_monday()
+        ))
+    }
+
+    /// `2026-12`, the month a date is in.
+    pub fn month_of(&self, date: &Date) -> String {
+        format::iso_month(*date)
     }
 
     /// `09:00-10:30` from the start (minutes after midnight) and the length.

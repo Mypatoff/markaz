@@ -25,6 +25,10 @@ pub struct SavedQuery {
 struct SettingsPage {
     p: Page,
     tab: &'static str,
+    /// The address teachers open on their phones, when this PC is on a network.
+    phone_url: Option<String>,
+    /// That address as a QR code (an `<svg>` element).
+    qr_svg: String,
     form: SettingsForm,
     errors: Vec<String>,
     saved: bool,
@@ -51,9 +55,12 @@ pub async fn show(
         language: settings.language.code().to_owned(),
         currency: settings.currency,
     };
+    let (phone_url, qr_svg) = phone_address(&state);
     render(SettingsPage {
         p,
         tab: "general",
+        phone_url,
+        qr_svg,
         form,
         errors: vec![],
         saved: query.saved.is_some(),
@@ -82,9 +89,12 @@ pub async fn save(
     let (Some(centre_name), Some(currency), Some(language)) = (centre_name, currency, language)
     else {
         let p = Page::for_user(&state, &user, "settings", "/settings").await?;
+        let (phone_url, qr_svg) = phone_address(&state);
         return render(SettingsPage {
             p,
             tab: "general",
+            phone_url,
+            qr_svg,
             form,
             errors,
             saved: false,
@@ -107,6 +117,39 @@ pub async fn save(
     )
     .await?;
     Ok(Redirect::to("/settings?saved=1").into_response())
+}
+
+/// The address of this PC on the local network (for example `http://192.168.1.10:8090`) and a QR
+/// code of it, so teachers can open the app by pointing their phone's camera at the screen.
+fn phone_address(state: &AppState) -> (Option<String>, String) {
+    let Some(ip) = lan_ip() else {
+        return (None, String::new());
+    };
+    let url = format!("http://{ip}:{}", state.port);
+    let svg = match qrcode::QrCode::new(url.as_bytes()) {
+        Ok(code) => {
+            let image = code
+                .render::<qrcode::render::svg::Color>()
+                .min_dimensions(200, 200)
+                .build();
+            // Keep only the <svg> element (the library starts with an XML declaration).
+            image
+                .find("<svg")
+                .map(|start| image[start..].to_owned())
+                .unwrap_or_default()
+        }
+        Err(_) => String::new(),
+    };
+    (Some(url), svg)
+}
+
+/// This PC's IP address on the local network. "Connecting" a UDP socket sends nothing; it only
+/// makes the system pick the network card it would use, whose address is what phones need.
+fn lan_ip() -> Option<std::net::IpAddr> {
+    let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    socket.connect("8.8.8.8:80").ok()?;
+    let ip = socket.local_addr().ok()?.ip();
+    (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
 }
 
 // ---------------------------------------------------------------------------------- account

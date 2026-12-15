@@ -12,14 +12,17 @@ pub struct AppState {
     pub db: SqlitePool,
     /// The centre's time zone, read once at startup (see `main.rs`).
     pub offset: UtcOffset,
+    /// The port the server listens on (shown to teachers as part of the address).
+    pub port: u16,
     pub login_guard: Arc<LoginGuard>,
 }
 
 impl AppState {
-    pub fn new(db: SqlitePool, offset: UtcOffset) -> AppState {
+    pub fn new(db: SqlitePool, offset: UtcOffset, port: u16) -> AppState {
         AppState {
             db,
             offset,
+            port,
             login_guard: Arc::new(LoginGuard::default()),
         }
     }

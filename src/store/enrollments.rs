@@ -189,3 +189,51 @@ pub async fn set_discount(
         .await?;
     Ok(())
 }
+
+/// The students in a group on `day` (joined on or before it, not left before it), by name.
+pub async fn in_group_on(
+    db: &SqlitePool,
+    group_id: i64,
+    day: Date,
+) -> sqlx::Result<Vec<Enrollment>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT} WHERE e.group_id = ? AND e.joined_on <= ? AND (e.left_on IS NULL OR e.left_on >= ?)
+         ORDER BY s.full_name COLLATE NOCASE"
+    )))
+    .bind(group_id)
+    .bind(day)
+    .bind(day)
+    .fetch_all(db)
+    .await
+}
+
+/// The enrolments of a group that overlap `from`..=`to`, by name (for the month grid).
+pub async fn in_group_between(
+    db: &SqlitePool,
+    group_id: i64,
+    from: Date,
+    to: Date,
+) -> sqlx::Result<Vec<Enrollment>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT} WHERE e.group_id = ? AND e.joined_on <= ? AND (e.left_on IS NULL OR e.left_on >= ?)
+         ORDER BY s.full_name COLLATE NOCASE, e.joined_on"
+    )))
+    .bind(group_id)
+    .bind(to)
+    .bind(from)
+    .fetch_all(db)
+    .await
+}
+
+/// How many students each group has on `day`: (group, count).
+pub async fn counts_on(db: &SqlitePool, day: Date) -> sqlx::Result<Vec<(i64, i64)>> {
+    sqlx::query_as(
+        "SELECT group_id, COUNT(*) FROM enrollments
+         WHERE joined_on <= ? AND (left_on IS NULL OR left_on >= ?)
+         GROUP BY group_id",
+    )
+    .bind(day)
+    .bind(day)
+    .fetch_all(db)
+    .await
+}

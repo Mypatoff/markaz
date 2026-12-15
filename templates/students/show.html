@@ -107,6 +107,31 @@
   {% endif %}
 </section>
 
+<section class="card">
+  <h2>{{ p.t("nav.attendance") }}</h2>
+  <div class="mark-totals">
+    {% for t in attendance %}<span class="mark-total {{ t.class }}"><strong>{{ t.count }}</strong> {{ t.label }}</span>{% endfor %}
+  </div>
+  {% if recent.is_empty() %}
+  <p class="muted">{{ p.t("attendance.no_marks_yet") }}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{ p.t("attendance.date") }}</th><th>{{ p.t("group.name") }}</th><th>{{ p.t("attendance.mark") }}</th></tr></thead>
+    <tbody>
+      {% for m in recent %}
+      <tr>
+        <td><a href="/attendance/{{ m.group_id }}/{{ p.iso(m.day) }}">{{ p.date(m.day) }}</a> <small class="muted">{{ p.weekday_short(m.day) }}</small></td>
+        <td>{{ m.group_name }}</td>
+        <td><span class="mark-pill {{ m.class }}">{{ m.label }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+
 {% if !past.is_empty() %}
 <section class="card">
   <h2>{{ p.t("student.past_groups") }}</h2>

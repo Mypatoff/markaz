@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block title %}{{ group.name }} &middot; {{ month_label }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/groups/{{ group.id }}">{{ group.name }}</a></p>
+<div class="page-head">
+  <h1>{{ p.t("attendance.month") }}: {{ month_label }}</h1>
+  <div class="buttons">
+    <a class="button" href="/groups/{{ group.id }}/attendance?month={{ prev_month }}">&larr;</a>
+    <a class="button" href="/groups/{{ group.id }}/attendance?month={{ next_month }}">&rarr;</a>
+  </div>
+</div>
+<section class="card">
+  {% if days.is_empty() || rows.is_empty() %}
+  <p class="muted">{{ p.t("attendance.month_empty") }}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="grid">
+    <thead><tr>
+      <th class="name">{{ p.t("field.full_name") }}</th>
+      {% for d in days %}
+      <th class="{% if d.cancelled %}cancelled{% else if d.extra %}extra{% endif %}"><a href="/attendance/{{ group.id }}/{{ p.iso(d.day) }}">{{ d.day.day() }}<small>{{ p.weekday_short(d.day) }}</small></a></th>
+      {% endfor %}
+      <th class="num">%</th>
+    </tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="name"><a href="/students/{{ r.student_id }}">{{ r.name }}</a></td>
+        {% for c in r.cells %}<td class="mark {{ c.class }}">{{ c.text }}</td>{% endfor %}
+        <td class="num">{% if r.marked > 0 %}{{ r.percent() }}%{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="legend small">
+    <span class="mark present">{{ p.t("mark.letter_present") }}</span> {{ p.t("mark.present") }}
+    <span class="mark late">{{ p.t("mark.letter_late") }}</span> {{ p.t("mark.late") }}
+    <span class="mark absent">{{ p.t("mark.letter_absent") }}</span> {{ p.t("mark.absent") }}
+    <span class="mark excused">{{ p.t("mark.letter_excused") }}</span> {{ p.t("mark.excused") }}
+    <span class="mark cancelled">&times;</span> {{ p.t("attendance.cancelled") }}
+  </p>
+  {% endif %}
+</section>
+{% endblock %}
