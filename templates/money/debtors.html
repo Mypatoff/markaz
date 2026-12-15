@@ -1,0 +1,50 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("money.tab_debtors") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ p.t("nav.money") }}</h1>
+  <form method="get" action="/money/debtors" class="filters">
+    <select name="group" aria-label="{{ p.t("group.name") }}">
+      <option value="">{{ p.t("money.all_groups") }}</option>
+      {% for g in groups %}<option value="{{ g.value }}"{% if g.selected %} selected{% endif %}>{{ g.label }}</option>{% endfor %}
+    </select>
+    <select name="teacher" aria-label="{{ p.t("group.teacher") }}">
+      <option value="">{{ p.t("timetable.all_teachers") }}</option>
+      {% for t in teachers %}<option value="{{ t.value }}"{% if t.selected %} selected{% endif %}>{{ t.label }}</option>{% endfor %}
+    </select>
+    <button type="submit">{{ p.t("common.show") }}</button>
+  </form>
+</div>
+{% include "money/tabs.html" %}
+<div class="stat-row">
+  <div class="stat main debt"><span>{{ p.t("money.total_debt") }}</span><strong>{{ p.money(total) }}</strong></div>
+  <div class="stat"><span>{{ p.t("money.debtors_count") }}</span><strong>{{ debtors.len() }}</strong></div>
+</div>
+<section class="card">
+  {% if debtors.is_empty() %}
+  <p class="muted">{{ p.t("money.no_debtors") }}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ p.t("money.student") }}</th><th>{{ p.t("nav.groups") }}</th><th>{{ p.t("field.phone") }}</th>
+      <th>{{ p.t("student.parent_phone") }}</th><th class="num">{{ p.t("money.months") }}</th><th class="num">{{ p.t("money.debt") }}</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for d in debtors %}
+      <tr>
+        <td><a href="/students/{{ d.student_id }}">{{ d.name }}</a></td>
+        <td>{{ d.groups }}</td>
+        <td>{% if !d.phone.is_empty() %}<a href="tel:{{ d.phone }}">{{ d.phone }}</a>{% endif %}</td>
+        <td>{% if !d.parent_phone.is_empty() %}<a href="tel:{{ d.parent_phone }}">{{ d.parent_phone }}</a>{% endif %}</td>
+        <td class="num">{{ d.months }}</td>
+        <td class="num debt">{{ p.money(d.debt) }}</td>
+        <td class="actions"><a class="button small" href="/students/{{ d.student_id }}/pay">{{ p.t("money.take") }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -19,6 +19,7 @@
       <a href="/"{% if p.active == "dashboard" %} aria-current="page"{% endif %}>{{ p.t("nav.dashboard") }}</a>
       <a href="/attendance"{% if p.active == "attendance" %} aria-current="page"{% endif %}>{{ p.t("nav.attendance") }}</a>
       <a href="/students"{% if p.active == "students" %} aria-current="page"{% endif %}>{{ p.t("nav.students") }}</a>
+      <a href="/money"{% if p.active == "money" %} aria-current="page"{% endif %}>{{ p.t("nav.money") }}</a>
       <a href="/groups"{% if p.active == "groups" %} aria-current="page"{% endif %}>{{ p.t("nav.groups") }}</a>
       <a href="/timetable"{% if p.active == "timetable" %} aria-current="page"{% endif %}>{{ p.t("nav.timetable") }}</a>
       {% if p.is_owner() %}
@@ -34,12 +35,14 @@
     {% endif %}
 
     <div class="topbar-right">
+      {% if p.user.is_none() %}
       <form method="post" action="/lang" class="lang" aria-label="{{ p.t("lang.switch") }}">
         <input type="hidden" name="back" value="{{ p.path }}">
         {% for o in p.lang_options() %}
         <button type="submit" name="lang" value="{{ o.code }}" title="{{ o.name }}"{% if o.current %} aria-pressed="true"{% endif %}>{{ o.code|upper }}</button>
         {% endfor %}
       </form>
+      {% endif %}
       {% if p.user.is_some() %}
       <a class="who" href="/account"{% if p.active == "account" %} aria-current="page"{% endif %}>
         <span>{{ p.user_name() }}</span>

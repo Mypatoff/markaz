@@ -36,6 +36,7 @@ async fn run(offset: UtcOffset) -> anyhow::Result<()> {
     let db = markaz::db::open(&db_path).await?;
     let state = AppState::new(db, offset, config.port);
     markaz::store::users::delete_expired_sessions(&state.db, state.now_unix()).await?;
+    tokio::spawn(markaz::money::run_hourly(state.clone()));
     tokio::spawn(markaz::backup::run_daily(
         state.clone(),
         config.data_dir.join("backups"),

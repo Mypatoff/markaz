@@ -1,10 +1,12 @@
 //! Database queries, one file per group of tables. Handlers call these; they never write SQL.
 
+pub mod charges;
 pub mod courses;
 pub mod days_off;
 pub mod enrollments;
 pub mod groups;
 pub mod lessons;
+pub mod payments;
 pub mod rooms;
 pub mod settings;
 pub mod students;

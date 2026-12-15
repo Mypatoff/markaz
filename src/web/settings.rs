@@ -8,6 +8,7 @@ use serde::Deserialize;
 use super::{Page, password_problem, render, required_text};
 use crate::auth::{self, CurrentUser, RequireOwner};
 use crate::error::AppResult;
+use crate::format;
 use crate::i18n::{self, Lang};
 use crate::state::AppState;
 use crate::{audit, store};
@@ -39,7 +40,11 @@ pub struct SettingsForm {
     centre_name: String,
     language: String,
     currency: String,
+    rounding_step: String,
 }
+
+/// The rounding steps offered for prorated fees.
+const ROUNDING_STEPS: [i64; 5] = [1, 100, 500, 1000, 5000];
 
 pub async fn show(
     State(state): State<AppState>,
@@ -54,6 +59,7 @@ pub async fn show(
         centre_name: settings.centre_name,
         language: settings.language.code().to_owned(),
         currency: settings.currency,
+        rounding_step: settings.rounding_step.to_string(),
     };
     let (phone_url, qr_svg) = phone_address(&state);
     render(SettingsPage {
@@ -86,7 +92,16 @@ pub async fn save(
     if language.is_none() {
         errors.push(i18n::get(lang, "settings.err_language").to_owned());
     }
-    let (Some(centre_name), Some(currency), Some(language)) = (centre_name, currency, language)
+    let rounding_step = form
+        .rounding_step
+        .parse::<i64>()
+        .ok()
+        .filter(|step| ROUNDING_STEPS.contains(step));
+    if rounding_step.is_none() {
+        errors.push(i18n::get(lang, "settings.err_rounding").to_owned());
+    }
+    let (Some(centre_name), Some(currency), Some(language), Some(rounding_step)) =
+        (centre_name, currency, language, rounding_step)
     else {
         let p = Page::for_user(&state, &user, "settings", "/settings").await?;
         let (phone_url, qr_svg) = phone_address(&state);
@@ -107,6 +122,7 @@ pub async fn save(
     settings.centre_name = centre_name;
     settings.currency = currency;
     settings.language = language;
+    settings.rounding_step = rounding_step;
     store::settings::save(&state.db, &settings).await?;
     audit::record(
         &state.db,
@@ -150,6 +166,21 @@ fn lan_ip() -> Option<std::net::IpAddr> {
     socket.connect("8.8.8.8:80").ok()?;
     let ip = socket.local_addr().ok()?.ip();
     (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
+}
+
+impl SettingsPage {
+    fn rounding_steps(&self) -> Vec<super::Choice> {
+        ROUNDING_STEPS
+            .iter()
+            .map(|step| {
+                super::Choice::new(
+                    step,
+                    format::money(*step),
+                    step.to_string() == self.form.rounding_step,
+                )
+            })
+            .collect()
+    }
 }
 
 // ---------------------------------------------------------------------------------- account

@@ -6,6 +6,7 @@ mod centre;
 mod dashboard;
 mod groups;
 mod login;
+mod money;
 mod settings;
 mod students;
 
@@ -15,6 +16,10 @@ mod http_tests;
 mod phase2_tests;
 #[cfg(test)]
 mod phase3_tests;
+#[cfg(test)]
+mod phase4_tests;
+
+use std::borrow::Borrow;
 
 use askama::Template;
 use axum::Router;
@@ -130,6 +135,13 @@ pub fn app(state: AppState) -> Router {
             "/settings/days-off/{day}/delete",
             post(centre::day_off_remove),
         )
+        .route("/money", get(money::cash))
+        .route("/money/debtors", get(money::debtors))
+        .route("/students/{id}/pay", get(money::pay_form).post(money::pay))
+        .route("/students/{id}/refund", post(money::refund))
+        .route("/payments/{id}/receipt", get(money::receipt))
+        .route("/payments/{id}/cancel", post(money::cancel))
+        .route("/enrollments/{id}/adjust", post(money::adjust))
         .route("/static/{*path}", get(static_file))
         .fallback(not_found)
         .layer(from_fn(check_origin))
@@ -215,13 +227,15 @@ impl Page {
     }
 
     /// `1 200 000 so'm`.
-    pub fn money(&self, amount: &i64) -> String {
-        format!("{}\u{a0}{}", format::money(*amount), self.currency)
+    /// Takes a number or a reference to one: askama passes fields by reference and method results
+    /// by value.
+    pub fn money(&self, amount: impl Borrow<i64>) -> String {
+        format!("{}\u{a0}{}", format::money(*amount.borrow()), self.currency)
     }
 
     /// A sum without the currency, for form fields.
-    pub fn amount(&self, amount: &i64) -> String {
-        format::money(*amount)
+    pub fn amount(&self, amount: impl Borrow<i64>) -> String {
+        format::money(*amount.borrow())
     }
 
     /// `15.12.2026`.
@@ -362,11 +376,17 @@ impl NoticeQuery {
 
 /// A redirect to `path` that shows the `notice.<key>` message there.
 pub fn redirect_ok(path: &str, key: &str) -> Response {
-    Redirect::to(&format!("{path}?ok=notice.{key}")).into_response()
+    Redirect::to(&with_notice(path, "ok", key)).into_response()
 }
 
 pub fn redirect_err(path: &str, key: &str) -> Response {
-    Redirect::to(&format!("{path}?err=notice.{key}")).into_response()
+    Redirect::to(&with_notice(path, "err", key)).into_response()
+}
+
+/// `path` with `ok=notice.<key>` (or `err=`) added to its query, which it may already have.
+fn with_notice(path: &str, kind: &str, key: &str) -> String {
+    let separator = if path.contains('?') { '&' } else { '?' };
+    format!("{path}{separator}{kind}=notice.{key}")
 }
 
 /// Checkboxes send their field only when ticked.
@@ -425,7 +445,7 @@ async fn switch_language(
 }
 
 /// Only paths inside this app: never `//evil.example` or a full address.
-fn safe_back_path(back: &str) -> &str {
+pub fn safe_back_path(back: &str) -> &str {
     if back.starts_with('/') && !back.starts_with("//") && !back.contains('\\') {
         back
     } else {
@@ -620,6 +640,18 @@ mod tests {
         assert_eq!(host_of("https://evil.example/x"), Some("evil.example"));
         assert_eq!(host_of("null"), None);
         assert_eq!(host_of("http://"), None);
+    }
+
+    #[test]
+    fn notices_are_added_to_any_address() {
+        assert_eq!(
+            with_notice("/money", "ok", "saved"),
+            "/money?ok=notice.saved"
+        );
+        assert_eq!(
+            with_notice("/money?date=2026-12-15", "err", "x"),
+            "/money?date=2026-12-15&err=notice.x"
+        );
     }
 
     #[test]

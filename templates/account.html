@@ -13,6 +13,16 @@
 </section>
 
 <section class="card narrow">
+  <h2>{{ p.t("field.language") }}</h2>
+  <form method="post" action="/lang" class="lang big" aria-label="{{ p.t("lang.switch") }}">
+    <input type="hidden" name="back" value="/account">
+    {% for o in p.lang_options() %}
+    <button type="submit" name="lang" value="{{ o.code }}"{% if o.current %} aria-pressed="true"{% endif %}>{{ o.name }}</button>
+    {% endfor %}
+  </form>
+</section>
+
+<section class="card narrow">
   <h2>{{ p.t("account.password_title") }}</h2>
   {% if saved %}<div class="alert ok" role="status">{{ p.t("account.saved") }}</div>{% endif %}
   {% include "errors.html" %}

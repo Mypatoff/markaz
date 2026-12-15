@@ -30,8 +30,9 @@ their phones over the centre's Wi-Fi. It works without the internet.
 
 ## 2. Languages
 
-Uzbek (Latin, default), Russian, English. The language is chosen per user (saved with the user) and,
-before logging in, per browser (cookie). The centre's default language is set in Settings.
+Uzbek (Latin, default), Russian, English. The language is chosen per user (saved with the user, changed
+on My account) and, before logging in, per browser (cookie; UZ / RU / EN buttons in the top bar). The
+centre's default language is set in Settings.
 
 ## 3. Centre setup (phase 2)
 
@@ -92,27 +93,38 @@ before logging in, per browser (cookie). The centre's default language is set in
 
 ## 5. Money (phase 4)
 
-All amounts are whole so'm (`i64`), never fractions.
+All amounts are whole so'm (`i64`), never fractions. The rules are in `src/billing.rs` (with tests).
 
-- Every month each active enrolment gets **one monthly charge**: the group's price minus the student's
-  discount. Creating charges is idempotent (one monthly charge per enrolment per month); it runs at
-  startup, at midnight and when money pages open, never for future months.
-- **Joining mid-month**: charge = price x (lessons from the join date to the month's end) / (lessons in
-  the whole month), counting by the group's weekdays, rounded to the rounding step (default 1 000).
-- **Leaving mid-month**: that month's charge is recalculated to the lessons up to the leaving date.
-  If more was paid, the student has credit; the owner can record a refund.
-- A **price change** affects only charges created after it.
-- Pauses and one-off discounts are owner **adjustments**: an extra charge (positive or negative) with a
-  reason.
+- **Monthly charge**: every month each enrolment gets one charge, from the month the student joined up
+  to the current month (never later months). It is made when a student is added to a group, when money
+  pages open, at startup and every hour, so a new month starts on its own. Making charges is idempotent.
+- **Amount**: the group's monthly price minus the student's discount (percent, or a fixed sum, never
+  below 0). If the student is in the group for only part of the month (joined or left during it, or the
+  group starts or ends during it): price x (lessons they are in the group for) / (all lessons of the month),
+  counting by the group's weekdays, rounded to the rounding step (Settings: 1, 100, 500, 1 000 or 5 000;
+  default 1 000; halves round up). A month with no lessons for the student has no charge.
 - Days off do **not** change charges (they only remove lessons from attendance).
+- **Leaving / moving / archiving**: the charges from the month of the last day on are recalculated with
+  the price each charge was made with; a charge that becomes 0 is removed. More paid than owed is credit.
+- **A new discount** recalculates the current month (and later) with today's price; earlier months stay.
+- **A group's price change** affects only charges made after it.
+- **Adjustments** (owner): a sum added to (or, with `-`, taken off) the current month of a student's
+  group, with a reason (a pause, a one-off discount, a book...).
 - **Balance** of an enrolment = its charges - its payments that are not cancelled. A student's debt is
-  the sum over their enrolments.
-- **Payments**: amount, method (cash, card, transfer), who took it, note, sequential receipt number;
-  an 80 mm printable receipt. Payments are never deleted: the owner may cancel one with a reason; it
-  stays visible (struck through), is left out of totals, and is written to the audit log.
-- **Debtors**: students with a positive balance, months owed, parent's phone (tap to call), filter by
-  group or teacher.
-- **Cash today**: today's payments by method and by who took them.
+  the sum over their enrolments. Payments cover the oldest months first ("months owed").
+- **Payments** (owner and reception): for one of the student's groups; sum, method (cash, card, transfer),
+  optional note; who took it and when are kept; a receipt number counting up from 1. Paying more than owed
+  is allowed (paid ahead). After saving, an 80 mm receipt opens with a Print button.
+- **Cancelling** (owner only, with a reason): the payment stays on the lists, struck through, and no
+  longer counts. Payments are never deleted. Written to the audit log.
+- **Refund** (owner only): gives back at most what was paid ahead in a group; it is a payment with a
+  negative sum and its own receipt.
+- **Money > Cash**: one day's payments (today, or any day picked), the total, by method and by who took
+  them (for handing over a shift); cancelled ones shown struck through.
+- **Money > Debtors**: students who owe, the biggest debt first, with months owed, their groups, their
+  and their parent's phone (tap to call); filter by group or teacher; the total owed.
+- The student card shows the debt (or credit), each group's balance, and every charge and payment in
+  date order with the balance after it. The student list shows each student's debt.
 
 ## 6. Reports (phase 5)
 

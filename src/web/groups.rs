@@ -196,7 +196,7 @@ async fn form_page(
         .into_iter()
         .filter(|c| c.active || c.id.to_string() == form.course_id)
         .map(|c| {
-            let label = format!("{} ({})", c.name, p.money(&c.default_price));
+            let label = format!("{} ({})", c.name, p.money(c.default_price));
             Choice::new(c.id, label, c.id.to_string() == form.course_id)
         })
         .collect();

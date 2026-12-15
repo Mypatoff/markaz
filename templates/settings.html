@@ -21,6 +21,12 @@
     <label>{{ p.t("settings.currency") }}
       <input name="currency" value="{{ form.currency }}" required maxlength="10">
     </label>
+    <label>{{ p.t("settings.rounding") }}
+      <select name="rounding_step">
+        {% for r in rounding_steps() %}<option value="{{ r.value }}"{% if r.selected %} selected{% endif %}>{{ r.label }}</option>{% endfor %}
+      </select>
+      <small>{{ p.t("settings.rounding_hint") }}</small>
+    </label>
     <div><button type="submit" class="primary">{{ p.t("common.save") }}</button></div>
   </form>
 </section>

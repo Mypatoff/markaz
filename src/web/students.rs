@@ -5,19 +5,21 @@ use askama::Template;
 use axum::extract::{Form, Path, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use time::Date;
+use time::{Date, OffsetDateTime};
 
 use super::{Choice, Notice, NoticeQuery, Page, not_found_page, redirect_err, redirect_ok, render};
 use crate::auth::{CurrentUser, RequireOwner, RequireStaff};
 use crate::error::AppResult;
 use crate::format;
 use crate::i18n::{self, Lang};
+use crate::money::GroupBalance;
 use crate::state::AppState;
+use crate::store::charges::ChargeKind;
 use crate::store::enrollments::{DiscountKind, Enrollment};
 use crate::store::groups::{Filter, GroupStatus};
 use crate::store::lessons::Mark;
 use crate::store::students::{SEARCH_LIMIT, Student, StudentInput, StudentRow};
-use crate::{audit, store};
+use crate::{audit, money, store};
 
 // ---------------------------------------------------------------------------------- list
 
@@ -46,6 +48,7 @@ pub async fn list(
     Query(query): Query<ListQuery>,
 ) -> AppResult<Response> {
     let p = Page::for_user(&state, &user, "students", "/students").await?;
+    money::ensure_charges(&state.db, p.today, state.now_unix()).await?;
     let archived = query.archived.is_some();
     let rows = store::students::search(&state.db, &query.q, archived, p.today).await?;
     render(ListPage {
@@ -237,7 +240,114 @@ struct ShowPage {
     attendance: Vec<MarkTotal>,
     /// The latest marks, newest first.
     recent: Vec<RecentMark>,
+    /// Money in each group the student is or was in.
+    balances: Vec<GroupBalance>,
+    /// Charges and payments in date order, with the balance after each.
+    statement: Vec<StatementRow>,
     notice: Option<Notice>,
+}
+
+impl ShowPage {
+    /// Everything the student owes (negative: paid ahead).
+    fn total_balance(&self) -> i64 {
+        self.balances.iter().map(GroupBalance::balance).sum()
+    }
+
+    /// Paid ahead in some group, so the owner can give money back.
+    fn has_credit(&self) -> bool {
+        self.balances.iter().any(|b| b.balance() < 0)
+    }
+}
+
+/// One line of a student's statement.
+pub struct StatementRow {
+    pub date: Date,
+    pub text: String,
+    pub group: String,
+    /// What was charged (0 on payment lines; negative for an adjustment that takes off).
+    pub charge: i64,
+    /// What was paid (0 on charge lines; negative for a refund).
+    pub paid: i64,
+    /// What the student owes after this line.
+    pub balance: i64,
+    pub payment_id: Option<i64>,
+    pub cancelled: bool,
+    pub cancel_reason: String,
+}
+
+/// Charges and payments in date order, each with the balance after it. Cancelled payments are
+/// shown but do not change the balance.
+async fn statement(state: &AppState, lang: Lang, student_id: i64) -> AppResult<Vec<StatementRow>> {
+    let mut rows: Vec<(Date, u8, i64, StatementRow)> = vec![];
+    for c in store::charges::for_student(&state.db, student_id).await? {
+        let (date, order, text) = match c.kind {
+            ChargeKind::Monthly => {
+                let month = format::parse_month(&c.month).unwrap_or(Date::MIN);
+                let label = format!(
+                    "{} {}",
+                    i18n::get(lang, &format!("month.{}", u8::from(month.month()))),
+                    month.year()
+                );
+                (month, 0, label)
+            }
+            ChargeKind::Adjustment => {
+                let day = OffsetDateTime::from_unix_timestamp(c.created_at)
+                    .map(|t| t.to_offset(state.offset).date())
+                    .unwrap_or(Date::MIN);
+                let label = format!("{}: {}", i18n::get(lang, "money.adjustment"), c.reason);
+                (day, 1, label)
+            }
+        };
+        let row = StatementRow {
+            date,
+            text,
+            group: c.group_name,
+            charge: c.amount,
+            paid: 0,
+            balance: 0,
+            payment_id: None,
+            cancelled: false,
+            cancel_reason: String::new(),
+        };
+        rows.push((date, order, c.id, row));
+    }
+    for pay in store::payments::for_student(&state.db, student_id).await? {
+        let key = if pay.is_refund() {
+            "money.refund"
+        } else {
+            "money.payment"
+        };
+        let text = format!(
+            "{} \u{2116}{} \u{b7} {}",
+            i18n::get(lang, key),
+            pay.receipt_no,
+            i18n::get(lang, pay.method.label_key())
+        );
+        let row = StatementRow {
+            date: pay.paid_on,
+            text,
+            group: pay.group_name,
+            charge: 0,
+            paid: pay.amount,
+            balance: 0,
+            payment_id: Some(pay.id),
+            cancelled: pay.cancelled,
+            cancel_reason: pay.cancel_reason,
+        };
+        rows.push((pay.paid_on, 2, pay.id, row));
+    }
+    rows.sort_by_key(|(date, order, id, _)| (*date, *order, *id));
+    let mut balance = 0;
+    Ok(rows
+        .into_iter()
+        .map(|(_, _, _, mut row)| {
+            if !row.cancelled {
+                balance += row.charge - row.paid;
+            }
+            row.balance = balance;
+            row
+        })
+        .collect())
 }
 
 pub struct MarkTotal {
@@ -314,6 +424,13 @@ pub async fn show(
             class: m.status.code(),
         })
         .collect();
+    money::ensure_charges(&state.db, p.today, state.now_unix()).await?;
+    let balances = money::student_balances(&state.db, id, p.today)
+        .await?
+        .into_iter()
+        .filter(|b| b.current || b.charged != 0 || b.paid != 0)
+        .collect();
+    let statement = statement(&state, p.lang, id).await?;
     render(ShowPage {
         notice: query.notice(p.lang),
         p,
@@ -323,6 +440,8 @@ pub async fn show(
         groups,
         attendance,
         recent,
+        balances,
+        statement,
     })
 }
 
@@ -334,7 +453,18 @@ pub async fn archive(
     let Some(student) = store::students::get(&state.db, id).await? else {
         return not_found_page(&state, &user).await;
     };
-    store::students::archive(&state.db, id, state.now().date()).await?;
+    let today = state.now().date();
+    let ended: Vec<i64> = store::enrollments::for_student(&state.db, id)
+        .await?
+        .into_iter()
+        .filter(|e| e.left_on.is_none())
+        .map(|e| e.id)
+        .collect();
+    store::students::archive(&state.db, id, today).await?;
+    // Their fees stop with their last day (see SPEC.md, money).
+    for enrollment_id in ended {
+        money::recalculate(&state.db, enrollment_id, today, false).await?;
+    }
     audit::record(
         &state.db,
         state.now_unix(),
@@ -403,6 +533,7 @@ pub async fn enrol_student(
         Err(err) if store::is_unique_violation(&err) => return Ok(Err("already_in_group")),
         Err(err) => return Err(err.into()),
     }
+    money::ensure_charges(&state.db, today, now).await?;
     let details = format!(
         "{} -> {} from {}",
         student.full_name,
@@ -465,6 +596,7 @@ pub async fn leave(
         return Ok(redirect_err(&back, "leave_before_join"));
     }
     store::enrollments::set_left_on(&state.db, id, last_day).await?;
+    money::recalculate(&state.db, id, last_day, false).await?;
     let details = format!(
         "{} <- {} last day {}",
         e.student_name,
@@ -534,6 +666,9 @@ pub async fn move_group(
         }
         Err(err) => return Err(err.into()),
     }
+    let last_day = day.previous_day().unwrap_or(day);
+    money::recalculate(&state.db, id, last_day, false).await?;
+    money::ensure_charges(&state.db, today, now).await?;
     let details = format!(
         "{}: {} -> {} from {}",
         e.student_name,
@@ -576,6 +711,8 @@ pub async fn set_discount(
         return Ok(redirect_err(&back, "bad_discount"));
     };
     store::enrollments::set_discount(&state.db, id, kind, value).await?;
+    // From this month on the new discount counts; earlier months stay as they were.
+    money::recalculate(&state.db, id, state.now().date(), true).await?;
     let details = format!(
         "{} in {}: {} {}",
         e.student_name,

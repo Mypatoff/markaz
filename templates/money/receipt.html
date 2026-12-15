@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{ p.lang.code() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ p.t("money.receipt") }} &numero;{{ payment.receipt_no }}</title>
+  <link rel="stylesheet" href="/static/receipt.css?v={{ p.version() }}">
+</head>
+<body>
+  <div class="screen-only bar">
+    <a class="button" href="/students/{{ payment.student_id }}">&larr; {{ payment.student_name }}</a>
+    <button type="button" class="primary" data-print>{{ p.t("money.print") }}</button>
+  </div>
+  {% include "notice.html" %}
+  <main class="receipt">
+    <h1>{{ p.centre }}</h1>
+    <p class="title">{% if payment.is_refund() %}{{ p.t("money.refund") }}{% else %}{{ p.t("money.receipt") }}{% endif %} &numero;{{ payment.receipt_no }}</p>
+    <p class="center">{{ when }}</p>
+    <hr>
+    <dl>
+      <dt>{{ p.t("money.student") }}</dt><dd>{{ payment.student_name }}</dd>
+      <dt>{{ p.t("group.name") }}</dt><dd>{{ payment.group_name }}</dd>
+      <dt>{{ p.t("money.method") }}</dt><dd>{{ method }}</dd>
+      {% if !payment.note.is_empty() %}<dt>{{ p.t("money.note") }}</dt><dd>{{ payment.note }}</dd>{% endif %}
+    </dl>
+    <hr>
+    <p class="amount">{{ p.money(payment.amount) }}</p>
+    {% if payment.cancelled %}<p class="cancelled">{{ p.t("money.cancelled") }}: {{ payment.cancel_reason }}</p>{% endif %}
+    <hr>
+    <dl>
+      <dt>{% if balance_now > 0 %}{{ p.t("money.still_owes") }}{% else if balance_now < 0 %}{{ p.t("money.paid_ahead") }}{% else %}{{ p.t("money.paid_up") }}{% endif %}</dt>
+      <dd>{% if balance_now != 0 %}{{ p.amount(balance_now.abs()) }}{% endif %}</dd>
+      <dt>{{ p.t("money.taken_by") }}</dt><dd>{{ payment.taken_by_name }}</dd>
+    </dl>
+    <p class="center thanks">{{ p.t("money.thanks") }}</p>
+  </main>
+  <script src="/static/print.js?v={{ p.version() }}"></script>
+</body>
+</html>

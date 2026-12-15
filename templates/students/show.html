@@ -108,6 +108,90 @@
 </section>
 
 <section class="card">
+  <div class="card-head">
+    <h2>{{ p.t("nav.money") }}</h2>
+    <a class="button primary" href="/students/{{ student.id }}/pay">{{ p.t("money.take_payment") }}</a>
+  </div>
+  <p class="balance-line">
+    {% if total_balance() > 0 %}<span class="badge debt big">{{ p.t("money.owes") }}: {{ p.money(total_balance()) }}</span>
+    {% else if total_balance() < 0 %}<span class="badge ok big">{{ p.t("money.paid_ahead") }}: {{ p.money(total_balance().abs()) }}</span>
+    {% else %}<span class="badge ok big">{{ p.t("money.paid_up") }}</span>{% endif %}
+  </p>
+  {% if balances.len() > 1 || p.is_owner() %}
+  <div class="balances">
+    {% for b in balances %}
+    <div class="balance">
+      <span>{{ b.group_name }}</span>
+      <strong class="{% if b.balance() > 0 %}debt{% endif %}">{% if b.balance() < 0 %}+{{ p.money(b.balance().abs()) }}{% else %}{{ p.money(b.balance()) }}{% endif %}</strong>
+      {% if p.is_owner() %}
+      <details class="popover right">
+        <summary class="button small">{{ p.t("money.adjust") }}</summary>
+        <form method="post" action="/enrollments/{{ b.enrollment_id }}/adjust" class="form">
+          <label>{{ p.t("money.adjust_amount") }}<input name="amount" required placeholder="-100000"></label>
+          <label>{{ p.t("money.reason") }}<input name="reason" required maxlength="200"></label>
+          <small class="muted">{{ p.t("money.adjust_hint") }}</small>
+          <button type="submit" class="primary small">{{ p.t("common.save") }}</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if p.is_owner() && has_credit() %}
+  <details class="popover">
+    <summary class="button small">{{ p.t("money.give_back") }}</summary>
+    <form method="post" action="/students/{{ student.id }}/refund" class="form">
+      <label>{{ p.t("group.name") }}
+        <select name="enrollment_id">
+          {% for b in balances %}{% if b.balance() < 0 %}<option value="{{ b.enrollment_id }}">{{ b.group_name }} (+{{ p.money(b.balance().abs()) }})</option>{% endif %}{% endfor %}
+        </select>
+      </label>
+      <label>{{ p.t("money.amount") }}<input name="amount" required inputmode="numeric"></label>
+      <label>{{ p.t("money.method") }}
+        <select name="method"><option value="cash">{{ p.t("method.cash") }}</option><option value="card">{{ p.t("method.card") }}</option><option value="transfer">{{ p.t("method.transfer") }}</option></select>
+      </label>
+      <button type="submit" class="danger small">{{ p.t("money.give_back") }}</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if !statement.is_empty() %}
+  <h3 class="sub">{{ p.t("money.statement") }}</h3>
+  <div class="table-wrap">
+  <table class="table statement">
+    <thead><tr>
+      <th>{{ p.t("attendance.date") }}</th><th>{{ p.t("money.what") }}</th><th>{{ p.t("group.name") }}</th>
+      <th class="num">{{ p.t("money.charged") }}</th><th class="num">{{ p.t("money.paid") }}</th><th class="num">{{ p.t("money.balance") }}</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for r in statement %}
+      <tr{% if r.cancelled %} class="cancelled-row"{% endif %}>
+        <td>{{ p.date(r.date) }}</td>
+        <td>{% if let Some(id) = r.payment_id %}<a href="/payments/{{ id }}/receipt">{{ r.text }}</a>{% else %}{{ r.text }}{% endif %}{% if r.cancelled %}<br><small>{{ p.t("money.cancelled") }}: {{ r.cancel_reason }}</small>{% endif %}</td>
+        <td>{{ r.group }}</td>
+        <td class="num">{% if r.charge != 0 %}{{ p.money(r.charge) }}{% endif %}</td>
+        <td class="num">{% if r.paid != 0 %}{{ p.money(r.paid) }}{% endif %}</td>
+        <td class="num{% if r.balance > 0 %} debt{% endif %}">{{ p.money(r.balance) }}</td>
+        <td class="actions">
+          {% if let Some(id) = r.payment_id %}{% if p.is_owner() && !r.cancelled %}
+          <details class="popover right">
+            <summary class="button small">{{ p.t("money.cancel") }}</summary>
+            <form method="post" action="/payments/{{ id }}/cancel" class="form">
+              <label>{{ p.t("money.cancel_reason") }}<input name="reason" required maxlength="200"></label>
+              <button type="submit" class="danger small">{{ p.t("money.cancel") }}</button>
+            </form>
+          </details>
+          {% endif %}{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
   <h2>{{ p.t("nav.attendance") }}</h2>
   <div class="mark-totals">
     {% for t in attendance %}<span class="mark-total {{ t.class }}"><strong>{{ t.count }}</strong> {{ t.label }}</span>{% endfor %}

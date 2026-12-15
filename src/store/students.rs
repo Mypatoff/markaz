@@ -23,6 +23,8 @@ pub struct StudentRow {
     pub parent_phone: String,
     /// Names of the groups the student is in now, comma separated.
     pub groups: Option<String>,
+    /// What the student owes (negative: paid ahead).
+    pub balance: i64,
 }
 
 pub struct StudentInput<'a> {
@@ -81,7 +83,11 @@ pub async fn search(
         "SELECT s.id, s.full_name, s.phone, s.parent_phone,
             (SELECT GROUP_CONCAT(g.name, ', ') FROM enrollments e
                JOIN study_groups g ON g.id = e.group_id
-              WHERE e.student_id = s.id AND (e.left_on IS NULL OR e.left_on >= ?)) AS groups
+              WHERE e.student_id = s.id AND (e.left_on IS NULL OR e.left_on >= ?)) AS groups,
+            (SELECT COALESCE(SUM(c.amount), 0) FROM charges c
+               JOIN enrollments e ON e.id = c.enrollment_id WHERE e.student_id = s.id)
+            - (SELECT COALESCE(SUM(p.amount), 0) FROM payments p
+               WHERE p.student_id = s.id AND p.cancelled_at IS NULL) AS balance
          FROM students s
          WHERE s.archived = ? AND s.search_key LIKE ? ESCAPE '\\'
          ORDER BY s.full_name COLLATE NOCASE

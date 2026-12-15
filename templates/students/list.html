@@ -21,6 +21,7 @@
       <th>{{ p.t("field.phone") }}</th>
       <th>{{ p.t("student.parent_phone") }}</th>
       <th>{{ p.t("nav.groups") }}</th>
+      <th class="num">{{ p.t("money.debt") }}</th>
     </tr></thead>
     <tbody>
       {% for s in rows %}
@@ -29,6 +30,7 @@
         <td>{{ s.phone }}</td>
         <td>{{ s.parent_phone }}</td>
         <td>{% if let Some(groups) = s.groups %}{{ groups }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+        <td class="num{% if s.balance > 0 %} debt{% endif %}">{% if s.balance > 0 %}{{ p.money(s.balance) }}{% else if s.balance < 0 %}+{{ p.money(s.balance.abs()) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

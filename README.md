@@ -4,11 +4,11 @@ A learning centre manager (o'quv markaz): students, groups, teachers, the weekly
 attendance and monthly fees. It runs on the reception PC and works without the internet; teachers
 open it on their phones over the centre's Wi-Fi to mark attendance. Uzbek, Russian and English.
 
-**Status:** phases 1-3 of 7 are done: first-run setup, logins for owner / reception / teacher,
-languages, settings; courses, rooms, teachers and users; groups with a clash check and the weekly
-timetable; students with search, enrolment, moving, leaving and archiving; attendance at the desk and
-on teachers' phones (with days off, cancelled and make-up lessons, a month grid, and a QR code for the
-phones' address); a daily database backup.
+**Status:** phases 1-4 of 7 are done: logins for owner / reception / teacher, three languages,
+settings; courses, rooms, teachers, users; groups with a clash check and the weekly timetable; students
+with search, enrolment, moving, leaving and archiving; attendance at the desk and on teachers' phones;
+monthly fees (with part-month fees by lessons), payments with an 80 mm receipt, cancelling, refunds,
+adjustments, the day's cash and the debtors list; a daily database backup.
 See `SPEC.md` for what the finished program does and `CLAUDE.md` for the phase list.
 
 ## Run it (development)

@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("money.take_payment") }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/students/{{ student.id }}">{{ student.full_name }}</a></p>
+<h1>{{ p.t("money.take_payment") }}</h1>
+<section class="card narrow-left">
+  <p class="pay-who"><strong>{{ student.full_name }}</strong>
+    {% if total_debt > 0 %}<span class="badge debt">{{ p.t("money.owes") }}: {{ p.money(total_debt) }}</span>{% endif %}</p>
+  {% include "errors.html" %}
+  {% if groups.is_empty() %}
+  <p class="muted">{{ p.t("money.no_groups") }}</p>
+  {% else %}
+  <form method="post" action="/students/{{ student.id }}/pay" class="form">
+    <label>{{ p.t("group.name") }}
+      <select name="enrollment_id" required>
+        {% for g in groups %}<option value="{{ g.value }}"{% if g.selected %} selected{% endif %}>{{ g.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ p.t("money.amount") }}
+      <input name="amount" value="{{ form.amount }}" required inputmode="numeric" class="big-amount" autofocus>
+    </label>
+    <fieldset>
+      <legend>{{ p.t("money.method") }}</legend>
+      <div class="segmented methods">
+        {% for m in methods %}
+        <label class="seg method"><input type="radio" name="method" value="{{ m.code }}"{% if m.checked %} checked{% endif %}><span>{{ m.label }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label>{{ p.t("money.note") }}
+      <input name="note" value="{{ form.note }}" maxlength="200">
+      <small>{{ p.t("common.optional") }}</small>
+    </label>
+    <div class="buttons">
+      <button type="submit" class="primary">{{ p.t("money.take") }}</button>
+      <a class="button" href="/students/{{ student.id }}">{{ p.t("common.back") }}</a>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,4 @@
+<nav class="tabs">
+  <a href="/money"{% if tab == "cash" %} aria-current="page"{% endif %}>{{ p.t("money.tab_cash") }}</a>
+  <a href="/money/debtors"{% if tab == "debtors" %} aria-current="page"{% endif %}>{{ p.t("money.tab_debtors") }}</a>
+</nav>

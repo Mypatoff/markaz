@@ -286,6 +286,7 @@ async fn the_owner_can_change_the_settings() {
                 ("centre_name", " "),
                 ("language", "en"),
                 ("currency", "so'm"),
+                ("rounding_step", "1000"),
             ],
             Some(&cookie),
         )
@@ -304,6 +305,7 @@ async fn the_owner_can_change_the_settings() {
                 ("centre_name", "Ziyo Plus"),
                 ("language", "ru"),
                 ("currency", "UZS"),
+                ("rounding_step", "1000"),
             ],
             Some(&cookie),
         )

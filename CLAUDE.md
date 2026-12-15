@@ -13,7 +13,9 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - `src/auth.rs` login, sessions, role extractors (`CurrentUser`, `RequireOwner`, `RequireStaff`, `RequireTeacher`).
 - `src/web/` request handlers, one file per area. `src/store/` database queries, one file per table group.
 - Pure logic lives in its own modules without database access, with unit tests: `schedule.rs`
-  (weekdays, clashes), `format.rs` (money, dates, phones), later `billing.rs`.
+  (weekdays, clashes), `format.rs` (money, dates, phones), `billing.rs` (fee rules).
+- `money.rs` uses billing + the database: `ensure_charges` (idempotent, call it before showing money)
+  and `recalculate` (after leaving / moving / archiving / a discount change).
 - Template helpers are methods on `Page` (`p.money(..)`, `p.date(..)`, `p.days(..)`); askama passes
   their arguments by reference, so they take `&i64`, `&Date`.
 - After a POST, redirect with `redirect_ok(path, "key")` / `redirect_err`, which shows `notice.<key>`.
@@ -44,7 +46,7 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - [x] Phase 1: skeleton, database, languages, owner setup, login/logout, roles, settings
 - [x] Phase 2: courses, rooms, teachers, users, groups + conflict check, students, enrolment, timetable, daily backup
 - [x] Phase 3: attendance, days off, teacher phone pages, LAN address + QR
-- [ ] Phase 4: charges + proration, payments + receipt, cancel/refund/adjustment, debtors, cash today
+- [x] Phase 4: charges + proration, payments + receipt, cancel/refund/adjustment, debtors, cash today
 - [ ] Phase 5: dashboard, reports, teacher pay, Excel export/import
 - [ ] Phase 6: window + tray, single instance, backups page, password reset, updater, installer, release
 - [ ] Phase 7: Telegram bot

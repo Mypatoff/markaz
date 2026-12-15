@@ -4,11 +4,13 @@
 pub mod audit;
 pub mod auth;
 pub mod backup;
+pub mod billing;
 pub mod config;
 pub mod db;
 pub mod error;
 pub mod format;
 pub mod i18n;
+pub mod money;
 pub mod schedule;
 pub mod state;
 pub mod store;

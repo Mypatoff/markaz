@@ -46,11 +46,14 @@ pub struct Enrollment {
     pub group_id: i64,
     pub group_name: String,
     pub course_name: String,
+    pub teacher_id: i64,
     pub teacher_name: String,
     pub monthly_price: i64,
     pub weekdays: i64,
     pub start_minute: i64,
     pub length_minutes: i64,
+    pub group_start: Date,
+    pub group_end: Option<Date>,
     pub joined_on: Date,
     pub left_on: Option<Date>,
     pub discount_kind: DiscountKind,
@@ -70,12 +73,33 @@ impl Enrollment {
     pub fn is_percent(&self) -> bool {
         self.discount_kind == DiscountKind::Percent
     }
+
+    /// What the fee rules need to know about this enrolment.
+    pub fn period(&self) -> Option<crate::billing::Period> {
+        Some(crate::billing::Period {
+            weekdays: crate::schedule::Weekdays::from_bits(self.weekdays)?,
+            group_start: self.group_start,
+            group_end: self.group_end,
+            joined_on: self.joined_on,
+            left_on: self.left_on,
+        })
+    }
+
+    /// The month's full price after this student's discount.
+    pub fn base_price(&self) -> i64 {
+        crate::billing::discounted_price(
+            self.monthly_price,
+            self.discount_kind,
+            self.discount_value,
+        )
+    }
 }
 
 const SELECT: &str = "SELECT e.id, e.student_id, s.full_name AS student_name,
         s.phone AS student_phone, s.parent_phone, e.group_id, g.name AS group_name,
-        c.name AS course_name, t.full_name AS teacher_name, g.monthly_price, g.weekdays,
-        g.start_minute, g.length_minutes, e.joined_on, e.left_on, e.discount_kind, e.discount_value
+        c.name AS course_name, g.teacher_id, t.full_name AS teacher_name, g.monthly_price, g.weekdays,
+        g.start_minute, g.length_minutes, g.start_date AS group_start, g.end_date AS group_end,
+        e.joined_on, e.left_on, e.discount_kind, e.discount_value
      FROM enrollments e
      JOIN students s ON s.id = e.student_id
      JOIN study_groups g ON g.id = e.group_id
@@ -234,6 +258,15 @@ pub async fn counts_on(db: &SqlitePool, day: Date) -> sqlx::Result<Vec<(i64, i64
     )
     .bind(day)
     .bind(day)
+    .fetch_all(db)
+    .await
+}
+
+/// Every enrolment there is (for making the monthly charges and the debtors list).
+pub async fn all(db: &SqlitePool) -> sqlx::Result<Vec<Enrollment>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT} ORDER BY s.full_name COLLATE NOCASE, e.joined_on"
+    )))
     .fetch_all(db)
     .await
 }

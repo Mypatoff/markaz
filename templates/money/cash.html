@@ -1,0 +1,66 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("money.tab_cash") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ p.t("nav.money") }}</h1>
+  <form method="get" action="/money" class="filters">
+    <a class="button" href="/money?date={{ p.iso(prev) }}" title="{{ p.t("attendance.prev_day") }}">&larr;</a>
+    <input type="date" name="date" value="{{ p.iso(day) }}" aria-label="{{ p.t("attendance.date") }}">
+    <button type="submit">{{ p.t("common.show") }}</button>
+    <a class="button" href="/money?date={{ p.iso(next) }}" title="{{ p.t("attendance.next_day") }}">&rarr;</a>
+  </form>
+</div>
+{% include "money/tabs.html" %}
+{% include "notice.html" %}
+<p class="day-title">{{ p.weekday(day) }}, {{ p.date(day) }}{% if day == p.today %} &middot; {{ p.t("attendance.today") }}{% endif %}</p>
+<div class="stat-row">
+  <div class="stat main"><span>{{ p.t("money.total") }}</span><strong>{{ p.money(total) }}</strong></div>
+  {% for t in by_method %}
+  <div class="stat"><span>{{ t.label }} ({{ t.count }})</span><strong>{{ p.money(t.amount) }}</strong></div>
+  {% endfor %}
+</div>
+{% if !by_person.is_empty() %}
+<p class="muted small by-person">{{ p.t("money.by_person") }}:
+  {% for t in by_person %}<span>{{ t.label }} &mdash; {{ p.money(t.amount) }} ({{ t.count }})</span>{% endfor %}
+</p>
+{% endif %}
+<section class="card">
+  {% if rows.is_empty() %}
+  <p class="muted">{{ p.t("money.no_payments") }}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>&numero;</th><th>{{ p.t("money.time") }}</th><th>{{ p.t("money.student") }}</th><th>{{ p.t("group.name") }}</th>
+      <th>{{ p.t("money.method") }}</th><th>{{ p.t("money.taken_by") }}</th><th class="num">{{ p.t("money.amount") }}</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr{% if r.payment.cancelled %} class="cancelled-row"{% endif %}>
+        <td><a href="/payments/{{ r.payment.id }}/receipt">{{ r.payment.receipt_no }}</a></td>
+        <td>{{ r.time }}</td>
+        <td><a href="/students/{{ r.payment.student_id }}">{{ r.payment.student_name }}</a></td>
+        <td>{{ r.payment.group_name }}</td>
+        <td>{{ r.method }}</td>
+        <td>{{ r.payment.taken_by_name }}</td>
+        <td class="num">{{ p.money(r.payment.amount) }}{% if r.payment.cancelled %}<br><small>{{ p.t("money.cancelled") }}: {{ r.payment.cancel_reason }}</small>{% endif %}</td>
+        <td class="actions">
+          {% if p.is_owner() && !r.payment.cancelled %}
+          <details class="popover right">
+            <summary class="button small">{{ p.t("money.cancel") }}</summary>
+            <form method="post" action="/payments/{{ r.payment.id }}/cancel" class="form">
+              <input type="hidden" name="back" value="/money?date={{ p.iso(day) }}">
+              <label>{{ p.t("money.cancel_reason") }}<input name="reason" required maxlength="200"></label>
+              <button type="submit" class="danger small">{{ p.t("money.cancel") }}</button>
+            </form>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
