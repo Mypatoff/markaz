@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+{% block title %}Telegram{% endblock %}
+{% block content %}
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+{% include "notice.html" %}
+<section class="card narrow-left">
+  <h2>{{ p.t("telegram.bot") }}</h2>
+  <ol class="steps small">
+    <li>{{ p.t("telegram.step_botfather") }}</li>
+    <li>{{ p.t("telegram.step_token") }}</li>
+    <li>{{ p.t("telegram.step_test") }}</li>
+  </ol>
+  {% include "errors.html" %}
+  <form method="post" action="/settings/telegram" class="form">
+    <label>{{ p.t("telegram.token") }}
+      <input name="token" value="" autocomplete="off" placeholder="{% if has_token() %}{{ p.t("telegram.token_saved") }}{% else %}123456789:AAE...{% endif %}">
+      <small>{{ p.t("telegram.token_hint") }}</small>
+    </label>
+    <label class="check"><input type="checkbox" name="enabled"{% if settings.enabled %} checked{% endif %}> {{ p.t("telegram.enabled") }}</label>
+    <fieldset>
+      <legend>{{ p.t("telegram.what") }}</legend>
+      <label class="check"><input type="checkbox" name="notify_absence"{% if settings.notify_absence %} checked{% endif %}> {{ p.t("telegram.notify_absence") }}</label>
+      <label class="check"><input type="checkbox" name="notify_payment"{% if settings.notify_payment %} checked{% endif %}> {{ p.t("telegram.notify_payment") }}</label>
+      <label>{{ p.t("telegram.remind_day") }}
+        <select name="remind_day">{% for d in remind_days %}<option value="{{ d.value }}"{% if d.selected %} selected{% endif %}>{{ d.label }}</option>{% endfor %}</select>
+        <small>{{ p.t("telegram.remind_hint") }}</small>
+      </label>
+      <label>{{ p.t("telegram.summary_hour") }}
+        <select name="summary_hour">{% for h in summary_hours %}<option value="{{ h.value }}"{% if h.selected %} selected{% endif %}>{{ h.label }}</option>{% endfor %}</select>
+      </label>
+    </fieldset>
+    <div><button type="submit" class="primary">{{ p.t("common.save") }}</button></div>
+  </form>
+  {% if has_token() %}
+  <form method="post" action="/settings/telegram/test" class="buttons check-update">
+    <button type="submit">{{ p.t("telegram.test") }}</button>
+    {% if !settings.bot_name.is_empty() %}<span class="badge ok">@{{ settings.bot_name }}</span>{% endif %}
+  </form>
+  {% endif %}
+</section>
+<section class="card narrow-left">
+  <h2>{{ p.t("telegram.owner_title") }}</h2>
+  <p class="small">{{ p.t("telegram.owner_hint") }}</p>
+  <p class="phone-url"><code>/start {{ owner_code }}</code></p>
+  {% if let Some(link) = owner_link %}<p><a href="{{ link }}" rel="noreferrer">{{ link }}</a></p>{% endif %}
+  <p class="small">{% if settings.owner_chat_id.is_some() %}<span class="badge ok">{{ p.t("telegram.owner_linked") }}</span>{% else %}<span class="badge todo">{{ p.t("telegram.owner_not_linked") }}</span>{% endif %}</p>
+</section>
+<section class="card narrow-left">
+  <h2>{{ p.t("telegram.outbox") }}</h2>
+  <dl class="facts">
+    <dt>{{ p.t("telegram.waiting") }}</dt><dd>{{ waiting }}</dd>
+    <dt>{{ p.t("telegram.sent") }}</dt><dd>{{ sent }}</dd>
+    {% if !last_error.is_empty() %}<dt>{{ p.t("telegram.last_error") }}</dt><dd class="small">{{ last_error }}</dd>{% endif %}
+  </dl>
+  <p class="muted small">{{ p.t("telegram.outbox_hint") }}</p>
+</section>
+{% endblock %}

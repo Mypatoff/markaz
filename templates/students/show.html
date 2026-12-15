@@ -191,6 +191,24 @@
   {% endif %}
 </section>
 
+{% if let Some(tg) = telegram %}
+<section class="card telegram-card">
+  <h2>Telegram</h2>
+  <div class="tg-row">
+    <div>
+      <p class="small">{{ p.t("telegram.parent_hint") }}</p>
+      <p class="phone-url"><code>/start {{ tg.code }}</code></p>
+      {% if let Some(link) = tg.link %}<p class="small"><a href="{{ link }}" rel="noreferrer">{{ link }}</a></p>{% endif %}
+      <p class="small">{{ p.t("telegram.linked_chats") }}: <strong>{{ tg.linked }}</strong></p>
+      {% if tg.linked > 0 %}
+      <form method="post" action="/students/{{ student.id }}/telegram/unlink"><button type="submit" class="small">{{ p.t("telegram.unlink") }}</button></form>
+      {% endif %}
+    </div>
+    {% if !tg.qr_svg.is_empty() %}<div class="qr">{{ tg.qr_svg|safe }}</div>{% endif %}
+  </div>
+</section>
+{% endif %}
+
 <section class="card">
   <h2>{{ p.t("nav.attendance") }}</h2>
   <div class="mark-totals">

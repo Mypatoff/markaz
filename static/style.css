@@ -483,3 +483,7 @@ input[type="month"] { width: auto; }
 /* ---------- phase 6: program page ---------- */
 .check-update { margin-top: 1rem; }
 .facts code { font-size: 0.85rem; }
+
+/* ---------- phase 7: Telegram ---------- */
+.tg-row { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; justify-content: space-between; }
+.telegram-card .qr svg { width: 160px; height: 160px; }

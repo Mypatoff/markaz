@@ -185,11 +185,30 @@ All amounts are whole so'm (`i64`), never fractions. The rules are in `src/billi
 - **Releases**: pushing a tag `vX.Y.Z` (equal to Cargo.toml's version) builds and publishes the installer,
   the program and `SHA256SUMS.txt`; a manual run of the Release workflow builds them without publishing.
 
-## 8. Telegram (phase 7, later)
+## 8. Telegram (phase 7)
 
-Bot token in Settings; long polling (no public address needed). Parents link with `/start <code>`
-(code on the receipt and the student card). Messages: absence, payment received, debt reminder on day N
-of the month, owner's evening summary. Messages wait in an outbox and are retried while offline.
+- The centre makes its own bot with @BotFather and pastes the token in Settings > Telegram (owner).
+  "Check the token" asks Telegram who the bot is (and learns its @name). The token is kept only in the
+  database on the reception PC; the page never shows it again. Messages go out only while "Send
+  messages" is ticked.
+- The bot uses long polling, so the centre needs no public address. Texts are in the centre's default
+  language, plain text.
+- **Parents link** a Telegram chat to a student by sending `/start <code>` to the bot (or opening
+  `https://t.me/<bot>?start=<code>`, also shown as a QR code). The 6-character code is on the student card
+  and on every receipt (letters and digits that cannot be mixed up; any letter case). A chat can follow
+  several children, a child can have several chats. `/stop` stops all messages to that chat; staff can
+  stop all messages about a student on the student card.
+- **Messages** (each can be switched off):
+  - a child marked absent: once per lesson, however often the attendance is saved;
+  - a payment taken (not refunds): the sum, the receipt number and what is still owed;
+  - a debt reminder on a day of the month (1-28, or none), not before 10:00, once per month;
+  - the owner's evening summary at a chosen hour (or none), once per day, after the owner linked their
+    own chat with the owner code shown on the tab: the day's cash and payments, lessons marked, absences
+    and the total owed.
+- **Outbox**: every message is saved first and sent within seconds while there is internet; one that
+  fails is tried again later (waiting longer each time, at most 20 tries). If Telegram refuses a chat for
+  good (the parent blocked the bot), that chat is unlinked. The tab shows how many messages wait, how
+  many were sent and the last problem.
 
 ## 9. Out of scope for version 1
 

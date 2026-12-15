@@ -142,20 +142,7 @@ pub(super) fn phone_address(state: &AppState) -> (Option<String>, String) {
         return (None, String::new());
     };
     let url = format!("http://{ip}:{}", state.port);
-    let svg = match qrcode::QrCode::new(url.as_bytes()) {
-        Ok(code) => {
-            let image = code
-                .render::<qrcode::render::svg::Color>()
-                .min_dimensions(200, 200)
-                .build();
-            // Keep only the <svg> element (the library starts with an XML declaration).
-            image
-                .find("<svg")
-                .map(|start| image[start..].to_owned())
-                .unwrap_or_default()
-        }
-        Err(_) => String::new(),
-    };
+    let svg = super::qr_svg(&url);
     (Some(url), svg)
 }
 

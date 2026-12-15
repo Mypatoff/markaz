@@ -14,6 +14,13 @@ impl<E: Into<anyhow::Error>> From<E> for AppError {
     }
 }
 
+impl AppError {
+    /// The error inside, for code outside the web pages (the Telegram summary).
+    pub fn into_inner(self) -> anyhow::Error {
+        self.0
+    }
+}
+
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         tracing::error!("{:#}", self.0);

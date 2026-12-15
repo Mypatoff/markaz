@@ -93,6 +93,7 @@ fn start() -> anyhow::Result<()> {
         anyhow::Ok(settings.map_or(Lang::Uz, |s| s.language))
     })?;
     runtime.spawn(markaz::money::run_hourly(state.clone()));
+    runtime.spawn(markaz::telegram::run(state.clone()));
     runtime.spawn(markaz::backup::run_daily(
         state.clone(),
         state.backups_dir(),

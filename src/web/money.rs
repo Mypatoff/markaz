@@ -20,7 +20,7 @@ use crate::state::AppState;
 use crate::store::groups::{Filter, GroupStatus};
 use crate::store::payments::{Method, NewPayment, Payment};
 use crate::store::students::Student;
-use crate::{audit, store};
+use crate::{audit, store, telegram};
 
 /// `15.12.2026 14:05` in the centre's time zone.
 fn local_time(state: &AppState, unix: i64) -> String {
@@ -223,6 +223,7 @@ pub async fn pay(
         paid_on: state.now().date(),
     };
     let id = store::payments::create(&state.db, &payment).await?;
+    telegram::on_payment(&state.db, id, state.now().date(), now).await?;
     let details = format!(
         "{} {} ({}) {}",
         student.full_name,
@@ -248,6 +249,8 @@ struct ReceiptPage {
     method: &'static str,
     /// What the student owes in that group now (negative: paid ahead).
     balance_now: i64,
+    /// "Telegram: @bot, code ABC123" for parents, when a bot is set up.
+    telegram_line: Option<String>,
     notice: Option<Notice>,
 }
 
@@ -273,7 +276,18 @@ pub async fn receipt(
         .iter()
         .find(|b| b.enrollment_id == payment.enrollment_id)
         .map_or(0, GroupBalance::balance);
+    let bot = store::telegram::get(&state.db).await?;
+    let telegram_line = if bot.is_on() && !bot.bot_name.is_empty() {
+        let code = crate::telegram::student_code(&state.db, payment.student_id).await?;
+        Some(format!(
+            "Telegram: @{} \u{2014} /start {code}",
+            bot.bot_name
+        ))
+    } else {
+        None
+    };
     render(ReceiptPage {
+        telegram_line,
         notice: query.notice(p.lang),
         when: local_time(&state, payment.paid_at),
         method: i18n::get(p.lang, payment.method.label_key()),

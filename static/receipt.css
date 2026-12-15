@@ -40,3 +40,4 @@ dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
   .screen-only, .alert { display: none; }
   .receipt { box-shadow: none; margin: 0; padding: 0; width: auto; }
 }
+.small-print { font-size: 10px; }

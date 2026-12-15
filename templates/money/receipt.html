@@ -32,6 +32,7 @@
       <dd>{% if balance_now != 0 %}{{ p.amount(balance_now.abs()) }}{% endif %}</dd>
       <dt>{{ p.t("money.taken_by") }}</dt><dd>{{ payment.taken_by_name }}</dd>
     </dl>
+    {% if let Some(line) = telegram_line %}<p class="center small-print">{{ line }}</p>{% endif %}
     <p class="center thanks">{{ p.t("money.thanks") }}</p>
   </main>
   <script src="/static/print.js?v={{ p.version() }}"></script>

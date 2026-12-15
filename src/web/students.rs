@@ -244,6 +244,8 @@ struct ShowPage {
     balances: Vec<GroupBalance>,
     /// Charges and payments in date order, with the balance after each.
     statement: Vec<StatementRow>,
+    /// The parents' Telegram code, when a bot is set up.
+    telegram: Option<super::telegram::StudentTelegram>,
     notice: Option<Notice>,
 }
 
@@ -431,6 +433,7 @@ pub async fn show(
         .filter(|b| b.current || b.charged != 0 || b.paid != 0)
         .collect();
     let statement = statement(&state, p.lang, id).await?;
+    let telegram = super::telegram::for_student(&state, id).await?;
     render(ShowPage {
         notice: query.notice(p.lang),
         p,
@@ -442,6 +445,7 @@ pub async fn show(
         recent,
         balances,
         statement,
+        telegram,
     })
 }
 

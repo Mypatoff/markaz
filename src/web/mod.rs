@@ -13,6 +13,10 @@ mod program;
 mod reports;
 mod settings;
 mod students;
+mod telegram;
+
+/// The lessons of a day, for the Telegram summary.
+pub use attendance::{DayLesson, lessons_on};
 
 #[cfg(test)]
 mod http_tests;
@@ -26,6 +30,8 @@ mod phase4_tests;
 mod phase5_tests;
 #[cfg(test)]
 mod phase6_tests;
+#[cfg(test)]
+mod phase7_tests;
 
 use std::borrow::Borrow;
 
@@ -176,6 +182,15 @@ pub fn app(state: AppState) -> Router {
             post(program::upload).layer(DefaultBodyLimit::max(program::MAX_UPLOAD_BYTES)),
         )
         .route("/settings/backups/restore", post(program::restore))
+        .route(
+            "/settings/telegram",
+            get(telegram::show).post(telegram::save),
+        )
+        .route("/settings/telegram/test", post(telegram::test))
+        .route(
+            "/students/{id}/telegram/unlink",
+            post(telegram::unlink_student),
+        )
         .route("/health", get(health))
         .route("/static/{*path}", get(static_file))
         .fallback(not_found)
@@ -422,6 +437,22 @@ pub fn redirect_err(path: &str, key: &str) -> Response {
 fn with_notice(path: &str, kind: &str, key: &str) -> String {
     let separator = if path.contains('?') { '&' } else { '?' };
     format!("{path}{separator}{kind}=notice.{key}")
+}
+
+/// A QR code of `text` as an `<svg>` element (empty if it cannot be made).
+pub fn qr_svg(text: &str) -> String {
+    let Ok(code) = qrcode::QrCode::new(text.as_bytes()) else {
+        return String::new();
+    };
+    let image = code
+        .render::<qrcode::render::svg::Color>()
+        .min_dimensions(200, 200)
+        .build();
+    // Keep only the <svg> element (the library starts with an XML declaration).
+    image
+        .find("<svg")
+        .map(|start| image[start..].to_owned())
+        .unwrap_or_default()
 }
 
 /// Checkboxes send their field only when ticked.

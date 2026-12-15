@@ -12,6 +12,7 @@ pub mod rooms;
 pub mod settings;
 pub mod students;
 pub mod teachers;
+pub mod telegram;
 pub mod users;
 
 /// True when an insert or update broke a UNIQUE rule (for example a course name used twice),

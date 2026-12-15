@@ -14,6 +14,9 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - `src/web/` request handlers, one file per area. `src/store/` database queries, one file per table group.
 - Pure logic lives in its own modules without database access, with unit tests: `schedule.rs`
   (weekdays, clashes), `format.rs` (money, dates, phones), `billing.rs` (fee rules).
+- `telegram.rs`: the bot (codes, `/start`, messages, daily jobs, outbox sender). Anything that should
+  reach a parent goes through `store::telegram::enqueue` with a dedupe key, never straight to the API;
+  tests use `send_waiting` with a fake send function.
 - `money.rs` uses billing + the database: `ensure_charges` (idempotent, call it before showing money)
   and `recalculate` (after leaving / moving / archiving / a discount change).
 - Template helpers are methods on `Page` (`p.money(..)`, `p.date(..)`, `p.days(..)`); askama passes
@@ -56,4 +59,4 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - [x] Phase 4: charges + proration, payments + receipt, cancel/refund/adjustment, debtors, cash today
 - [x] Phase 5: dashboard, reports, teacher pay, Excel export/import
 - [x] Phase 6: window + tray, single instance, backups page, password reset, updater, installer, release
-- [ ] Phase 7: Telegram bot
+- [x] Phase 7: Telegram bot

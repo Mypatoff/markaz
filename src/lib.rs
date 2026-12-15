@@ -16,6 +16,7 @@ pub mod recovery;
 pub mod schedule;
 pub mod state;
 pub mod store;
+pub mod telegram;
 #[cfg(windows)]
 pub mod tray;
 pub mod update;

@@ -21,7 +21,7 @@ use crate::state::AppState;
 use crate::store::days_off::DayOff;
 use crate::store::groups::{Filter, Group, GroupStatus};
 use crate::store::lessons::{Lesson, Mark};
-use crate::{audit, store};
+use crate::{audit, store, telegram};
 
 /// Teachers may mark today's lessons and those of this many days before.
 pub const TEACHER_DAYS_BACK: i64 = 1;
@@ -328,6 +328,17 @@ pub async fn save(
         None => store::lessons::ensure(&state.db, &group, day, false, now).await?,
     };
     store::lessons::save_marks(&state.db, lesson.id, &marks, user.id, now).await?;
+    // Parents linked on Telegram hear about an absence (once per lesson).
+    telegram::on_attendance_saved(
+        &state.db,
+        &group,
+        lesson.id,
+        day,
+        lesson.start_minute,
+        &marks,
+        now,
+    )
+    .await?;
     let details = format!(
         "{} {}: {} marks",
         group.name,

@@ -4,10 +4,10 @@ A learning centre manager (o'quv markaz): students, groups, teachers, the weekly
 attendance and monthly fees. It runs on the reception PC and works without the internet; teachers
 open it on their phones over the centre's Wi-Fi to mark attendance. Uzbek, Russian and English.
 
-**Status:** phases 1-6 of 7 are done: everything a centre needs day to day (students, groups,
-timetable, attendance on the desk and on teachers' phones, monthly fees, payments and receipts,
-debtors, reports, Excel), plus the Windows program around it: its own window, a tray icon, one copy at
-a time, backups and restore, password reset, updates from GitHub and an installer.
+**Status:** all 7 phases are done: students, groups, timetable, attendance on the desk and on
+teachers' phones, monthly fees, payments and receipts, debtors, reports and Excel; the Windows program
+around it (its own window, a tray icon, backups and restore, updates, an installer); and messages to
+parents and the owner through the centre's own Telegram bot.
 See `SPEC.md` for what the finished program does and `CLAUDE.md` for the phase list.
 
 ## Run it (development)
@@ -50,6 +50,13 @@ The tests run the real pages against a fresh in-memory database (`src/testing.rs
 
 Closing the window keeps Markaz running for the phones; use the tray icon's menu to quit. The data is in
 `C:\ProgramData\Markaz` (database, daily backups, log) and stays there when Markaz is uninstalled.
+
+## Telegram messages (optional)
+
+In Telegram, open @BotFather, send `/newbot` and give the bot a name. Paste the token it gives you in
+Settings > Telegram, press "Check the token", tick "Send messages" and save. Parents send the code from
+the student card or the receipt to the bot (or scan the card's QR code); the owner sends the owner code
+from the same tab to get an evening summary.
 
 ## Releasing a new version
 
