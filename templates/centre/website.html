@@ -13,6 +13,14 @@
   {% include "errors.html" %}
   <form method="post" action="/settings/website" class="form">
     <label class="check"><input type="checkbox" name="published"{% if site.published %} checked{% endif %}> {{ p.t("site.published") }}</label>
+    <fieldset>
+      <legend>{{ p.t("site.colour") }}</legend>
+      <div class="swatches">
+        {% for b in brands %}
+        <label class="swatch"><input type="radio" name="brand" value="{{ b.code }}"{% if b.checked %} checked{% endif %}><span class="swatch-dot swatch-{{ b.code }}" aria-hidden="true"></span>{{ b.label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
     <label>{{ p.t("site.tagline") }}
       <input name="tagline" value="{{ site.tagline }}" maxlength="150" placeholder="{{ p.t("site.default_tagline") }}">
     </label>
@@ -62,5 +70,32 @@
     </fieldset>
     <div><button type="submit" class="primary">{{ p.t("common.save") }}</button></div>
   </form>
+</section>
+<section class="card narrow-left">
+  <h2>{{ p.t("site.pictures") }}</h2>
+  <p class="muted small">{{ p.t("site.pictures_hint") }}</p>
+  <div class="image-slots">
+    {% for img in images %}
+    <div class="image-slot">
+      <div class="image-preview{% if img.name == "logo" %} logo{% endif %}">
+        {% if let Some(url) = img.url %}<img src="{{ url }}" alt="">{% else %}<span class="muted small">{{ p.t("site.no_picture") }}</span>{% endif %}
+      </div>
+      <div class="image-actions">
+        <strong>{{ img.label }}</strong>
+        <div class="image-buttons">
+          <form method="post" action="/settings/website/images/{{ img.name }}" enctype="multipart/form-data" class="upload-form">
+            <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required aria-label="{{ img.label }}">
+            <button type="submit" class="small">{{ p.t("site.upload") }}</button>
+          </form>
+          {% if img.url.is_some() %}
+          <form method="post" action="/settings/website/images/{{ img.name }}/delete" class="inline-form">
+            <button type="submit" class="small">{{ p.t("site.remove_picture") }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}

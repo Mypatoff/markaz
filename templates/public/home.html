@@ -6,13 +6,13 @@
   <title>{{ p.centre }} &middot; {{ tagline() }}</title>
   <meta name="description" content="{{ tagline() }}">
   <link rel="stylesheet" href="/static/site.css?v={{ p.version() }}">
-  <link rel="icon" href="/static/icon.svg?v={{ p.version() }}" type="image/svg+xml">
+  <link rel="icon" href="{{ p.logo_src() }}">
 </head>
-<body>
+<body class="brand-{{ brand() }}">
   <header class="top">
     <div class="wrap top-row">
       <a class="logo" href="/">
-        <img src="/static/icon.svg?v={{ p.version() }}" alt="" width="36" height="36">
+        <img src="{{ p.logo_src() }}" alt="" width="36" height="36">
         <span>{{ p.centre }}</span>
       </a>
       <nav class="top-nav" aria-label="{{ p.centre }}">
@@ -37,8 +37,12 @@
   <section class="slider" data-slider aria-roledescription="carousel" aria-label="{{ p.t("site.why_us") }}">
     <div class="slides">
       {% for s in slides %}
-      <article class="slide theme-{{ s.theme }}{% if loop.first %} active{% endif %}" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ slides.len() }}"{% if !loop.first %} aria-hidden="true"{% endif %}>
+      <article class="slide theme-{{ s.theme }}{% if s.photo.is_some() %} has-photo{% endif %}{% if loop.first %} active{% endif %}" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ slides.len() }}"{% if !loop.first %} aria-hidden="true"{% endif %}>
+        {% if let Some(photo) = s.photo %}
+        <img class="slide-photo" src="{{ photo }}" alt=""{% if !loop.first %} loading="lazy"{% endif %}>
+        {% else %}
         <div class="slide-art" aria-hidden="true">{% include "public/art.html" %}</div>
+        {% endif %}
         <div class="wrap slide-content">
           {% if !s.number.is_empty() %}<p class="slide-eyebrow"><span>{{ s.number }}</span>{{ p.t("site.why_us") }}</p>{% endif %}
           <h2 class="slide-title">{{ s.title }}</h2>
@@ -263,7 +267,7 @@
   <footer class="foot">
     <div class="wrap foot-row">
       <div class="foot-brand">
-        <a class="logo" href="/"><img src="/static/icon.svg?v={{ p.version() }}" alt="" width="32" height="32"><span>{{ p.centre }}</span></a>
+        <a class="logo" href="/"><img src="{{ p.logo_src() }}" alt="" width="32" height="32"><span>{{ p.centre }}</span></a>
         <p>{{ tagline() }}</p>
       </div>
       <nav class="foot-links" aria-label="{{ p.centre }}">

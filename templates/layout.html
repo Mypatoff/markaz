@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · {% if p.centre.is_empty() %}Markaz{% else %}{{ p.centre }}{% endif %}</title>
   <link rel="stylesheet" href="/static/style.css?v={{ p.version() }}">
-  <link rel="icon" href="/static/icon.svg?v={{ p.version() }}" type="image/svg+xml">
+  <link rel="icon" href="{{ p.logo_src() }}">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/">
-      <img src="/static/icon.svg?v={{ p.version() }}" alt="" width="28" height="28">
+      <img src="{{ p.logo_src() }}" alt="" width="28" height="28">
       <span>{% if p.centre.is_empty() %}Markaz{% else %}{{ p.centre }}{% endif %}</span>
     </a>
 

@@ -3,18 +3,20 @@
 //! The owner writes the texts and chooses what is shown on Settings > Website.
 
 use askama::Template;
-use axum::extract::{Form, Query, State};
+use axum::extract::{Form, Multipart, Path, Query, State};
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum_extra::extract::cookie::CookieJar;
 use serde::Deserialize;
 
-use super::{Notice, NoticeQuery, Page, optional_user, redirect_ok, render, ticked};
+use super::{Notice, NoticeQuery, Page, optional_user, redirect_err, redirect_ok, render, ticked};
 use crate::auth::{CurrentUser, RequireOwner, Role};
 use crate::error::AppResult;
 use crate::i18n::{self, Lang};
 use crate::state::AppState;
 use crate::store::groups::{Filter, GroupStatus};
-use crate::store::website::{Item, Website, parse_items};
+use crate::store::images::{self, SLIDE_PHOTOS};
+use crate::store::website::{BRANDS, Item, Website, brand_or_default, parse_items};
 use crate::{audit, format, store};
 
 // ---------------------------------------------------------------------------------- the public page
@@ -53,6 +55,8 @@ pub struct Slide {
     pub text: String,
     /// Which of the four backgrounds (colour and picture) it has.
     pub theme: usize,
+    /// The centre's own photo for this slide (instead of the drawing), if uploaded.
+    pub photo: Option<String>,
 }
 
 /// How many slide and card themes there are (they repeat after this).
@@ -107,6 +111,11 @@ pub struct PhoneLink {
 }
 
 impl HomePage {
+    /// The website's colour (a class `brand-<name>` in site.css).
+    fn brand(&self) -> &'static str {
+        brand_or_default(&self.site.brand)
+    }
+
     /// The numbers worth showing (a zero would only look empty).
     fn stat_items(&self) -> Vec<(i64, &'static str)> {
         [
@@ -262,6 +271,12 @@ pub async fn home(State(state): State<AppState>, jar: CookieJar) -> AppResult<Re
         })
         .collect();
     let lang = p.lang;
+    let versions = images::versions(&state.db).await?;
+    let photo = |i: usize| {
+        (i < SLIDE_PHOTOS)
+            .then(|| images::url(&versions, &format!("slide{}", i + 1)))
+            .flatten()
+    };
     // The banner shows the "why choose us" points; with none, one slide with the centre's name.
     let mut slides: Vec<Slide> = section(&site.advantages, "site.sample.advantages", &site, lang)
         .into_iter()
@@ -271,6 +286,7 @@ pub async fn home(State(state): State<AppState>, jar: CookieJar) -> AppResult<Re
             title: item.head,
             text: item.body,
             theme: i % THEMES,
+            photo: photo(i),
         })
         .collect();
     if slides.is_empty() {
@@ -283,6 +299,7 @@ pub async fn home(State(state): State<AppState>, jar: CookieJar) -> AppResult<Re
                 site.tagline.clone()
             },
             theme: 0,
+            photo: photo(0),
         });
     }
     render(HomePage {
@@ -338,6 +355,23 @@ pub struct WebsiteForm {
     faq: String,
     #[serde(default)]
     show_samples: Option<String>,
+    #[serde(default)]
+    brand: String,
+}
+
+/// One picture the owner can upload on Settings > Website.
+pub struct ImageSlot {
+    pub name: &'static str,
+    pub label: String,
+    /// The current picture, if there is one.
+    pub url: Option<String>,
+}
+
+/// One colour the website can have.
+pub struct BrandOption {
+    pub code: &'static str,
+    pub label: &'static str,
+    pub checked: bool,
 }
 
 #[derive(Template)]
@@ -348,6 +382,8 @@ struct WebsitePage {
     site: Website,
     errors: Vec<String>,
     notice: Option<Notice>,
+    brands: Vec<BrandOption>,
+    images: Vec<ImageSlot>,
 }
 
 async fn website_page(
@@ -358,12 +394,37 @@ async fn website_page(
     notice: Option<Notice>,
 ) -> AppResult<Response> {
     let p = Page::for_user(state, user, "settings", "/settings/website").await?;
+    let brand = brand_or_default(&site.brand);
+    let brands = BRANDS
+        .iter()
+        .map(|&code| BrandOption {
+            code,
+            label: p.t(&format!("site.brand_{code}")),
+            checked: code == brand,
+        })
+        .collect();
+    let versions = images::versions(&state.db).await?;
+    let images = images::NAMES
+        .iter()
+        .enumerate()
+        .map(|(i, &name)| ImageSlot {
+            name,
+            label: if name == "logo" {
+                p.t("site.logo").to_owned()
+            } else {
+                p.t_with("site.slide_photo", "n", &i.to_string())
+            },
+            url: images::url(&versions, name),
+        })
+        .collect();
     render(WebsitePage {
         p,
         tab: "website",
         site,
         errors,
         notice,
+        brands,
+        images,
     })
 }
 
@@ -446,6 +507,7 @@ pub async fn save(
         testimonials: limited(&form.testimonials, 3000, &mut errors, lang),
         faq: limited(&form.faq, 3000, &mut errors, lang),
         show_samples: ticked(&form.show_samples),
+        brand: brand_or_default(&form.brand).to_owned(),
     };
     if !errors.is_empty() {
         return website_page(&state, &user, site, errors, None).await;
@@ -465,6 +527,74 @@ pub async fn save(
     )
     .await?;
     Ok(redirect_ok("/settings/website", "saved"))
+}
+
+// ---------------------------------------------------------------------------------- pictures
+
+/// An uploaded picture, for anyone (the logo and banner photos are on the public website).
+pub async fn image(State(state): State<AppState>, Path(name): Path<String>) -> AppResult<Response> {
+    if !images::NAMES.contains(&name.as_str()) {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    }
+    let Some(image) = images::get(&state.db, &name).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok((
+        [
+            (header::CONTENT_TYPE, image.content_type),
+            // The address changes with the picture (`?v=`), so browsers may keep it.
+            (header::CACHE_CONTROL, "public, max-age=31536000".to_owned()),
+        ],
+        image.data,
+    )
+        .into_response())
+}
+
+/// Uploads the logo or a banner photo (PNG, JPEG or WebP, at most 2 MB).
+pub async fn upload_image(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+    Path(name): Path<String>,
+    mut multipart: Multipart,
+) -> AppResult<Response> {
+    if !images::NAMES.contains(&name.as_str()) {
+        return Ok(redirect_err("/settings/website", "image_bad"));
+    }
+    let mut bytes = None;
+    while let Ok(Some(field)) = multipart.next_field().await {
+        if field.name() == Some("file") {
+            bytes = field.bytes().await.ok();
+        }
+    }
+    let Some(bytes) = bytes.filter(|b| !b.is_empty() && b.len() <= images::MAX_BYTES) else {
+        return Ok(redirect_err("/settings/website", "image_bad"));
+    };
+    let Some(content_type) = images::sniff(&bytes) else {
+        return Ok(redirect_err("/settings/website", "image_bad"));
+    };
+    let now = state.now_unix();
+    images::put(&state.db, &name, content_type, &bytes, now).await?;
+    audit::record(&state.db, now, Some(user.id), "image.saved", &name).await?;
+    Ok(redirect_ok("/settings/website", "image_saved"))
+}
+
+pub async fn remove_image(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+    Path(name): Path<String>,
+) -> AppResult<Response> {
+    if images::NAMES.contains(&name.as_str()) {
+        images::delete(&state.db, &name).await?;
+        audit::record(
+            &state.db,
+            state.now_unix(),
+            Some(user.id),
+            "image.removed",
+            &name,
+        )
+        .await?;
+    }
+    Ok(redirect_ok("/settings/website", "image_removed"))
 }
 
 #[cfg(test)]

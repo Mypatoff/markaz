@@ -44,7 +44,8 @@ button.primary { background: #0f766e; border-color: #0f766e; color: #fff; font-w
   break-inside: avoid;
   page-break-inside: avoid;
 }
-.slip header { font-size: 11pt; border-bottom: 1px solid #ddd; padding-bottom: 2mm; margin-bottom: 2mm; }
+.slip header { display: flex; align-items: center; gap: 2mm; font-size: 11pt; border-bottom: 1px solid #ddd; padding-bottom: 2mm; margin-bottom: 2mm; }
+.slip-logo { height: 8mm; width: auto; max-width: 30mm; object-fit: contain; }
 .slip-body { display: flex; gap: 4mm; align-items: center; }
 .slip-text { flex: 1; min-width: 0; }
 .who { font-size: 12pt; font-weight: 700; margin: 0 0 2mm; }

@@ -56,3 +56,39 @@ pub async fn save(db: &SqlitePool, s: &Settings) -> sqlx::Result<()> {
     .await?;
     Ok(())
 }
+
+/// How far a new centre has got with setting up, for the owner's "Getting started" list.
+#[derive(sqlx::FromRow)]
+pub struct SetupProgress {
+    pub courses: i64,
+    pub rooms: i64,
+    pub teachers: i64,
+    pub groups: i64,
+    pub students: i64,
+    /// Teachers (in use) who have no login yet.
+    pub teachers_without_login: i64,
+    pub hidden: bool,
+}
+
+pub async fn setup_progress(db: &SqlitePool) -> sqlx::Result<SetupProgress> {
+    sqlx::query_as(
+        "SELECT (SELECT COUNT(*) FROM courses) AS courses,
+                (SELECT COUNT(*) FROM rooms) AS rooms,
+                (SELECT COUNT(*) FROM teachers WHERE active = 1) AS teachers,
+                (SELECT COUNT(*) FROM study_groups) AS groups,
+                (SELECT COUNT(*) FROM students) AS students,
+                (SELECT COUNT(*) FROM teachers t WHERE t.active = 1
+                   AND NOT EXISTS (SELECT 1 FROM users u WHERE u.teacher_id = t.id))
+                    AS teachers_without_login,
+                (SELECT checklist_hidden FROM settings WHERE id = 1) AS hidden",
+    )
+    .fetch_one(db)
+    .await
+}
+
+pub async fn hide_checklist(db: &SqlitePool) -> sqlx::Result<()> {
+    sqlx::query("UPDATE settings SET checklist_hidden = 1 WHERE id = 1")
+        .execute(db)
+        .await?;
+    Ok(())
+}

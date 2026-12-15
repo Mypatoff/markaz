@@ -7,7 +7,7 @@ use axum::response::{IntoResponse, Redirect, Response};
 
 use super::attendance::{DayLesson, lessons_on};
 use super::{Page, render};
-use crate::auth::{CurrentUser, Role};
+use crate::auth::{CurrentUser, RequireOwner, Role};
 use crate::error::AppResult;
 use crate::money::{self, Debtor};
 use crate::schedule::month_bounds;
@@ -32,8 +32,124 @@ struct DashboardPage {
     left_this_month: i64,
     /// Only filled for the owner.
     income_this_month: Option<i64>,
-    /// No courses yet: show the first steps instead.
+    /// No courses yet: show the first steps instead (reception).
     first_steps: bool,
+    /// The owner's "Getting started" list, until every step is done or the owner hides it.
+    checklist: Vec<Step>,
+}
+
+/// One step of setting up a new centre.
+pub struct Step {
+    pub label: &'static str,
+    pub href: &'static str,
+    pub done: bool,
+    /// Nice to have; the list goes away without it.
+    pub optional: bool,
+}
+
+/// The owner's list of what a new centre sets up, each step ticked when it is done. Empty when
+/// everything needed is done or the owner hid it.
+async fn checklist(state: &AppState, page: &Page) -> AppResult<Vec<Step>> {
+    let progress = store::settings::setup_progress(&state.db).await?;
+    if progress.hidden {
+        return Ok(vec![]);
+    }
+    let site = store::website::get(&state.db).await?;
+    let has_logo = store::images::versions(&state.db)
+        .await?
+        .contains_key("logo");
+    let own_texts = !site.show_samples
+        || [
+            &site.advantages,
+            &site.results,
+            &site.testimonials,
+            &site.faq,
+        ]
+        .iter()
+        .all(|text| !text.trim().is_empty());
+    let telegram = !store::telegram::get(&state.db).await?.token.is_empty();
+    let step = |key: &'static str, href: &'static str, done: bool, optional: bool| Step {
+        label: page.t(key),
+        href,
+        done,
+        optional,
+    };
+    let steps = vec![
+        step(
+            "dashboard.check_courses",
+            "/settings/courses",
+            progress.courses > 0 && progress.rooms > 0,
+            false,
+        ),
+        step(
+            "dashboard.check_teachers",
+            "/settings/teachers",
+            progress.teachers > 0,
+            false,
+        ),
+        step(
+            "dashboard.check_groups",
+            "/groups/new",
+            progress.groups > 0,
+            false,
+        ),
+        step(
+            "dashboard.check_students",
+            "/students",
+            progress.students > 0,
+            false,
+        ),
+        step(
+            "dashboard.check_logins",
+            "/settings/teachers",
+            progress.teachers > 0 && progress.teachers_without_login == 0,
+            false,
+        ),
+        step(
+            "dashboard.check_contacts",
+            "/settings/website",
+            !site.phones.trim().is_empty() || !site.address.trim().is_empty(),
+            false,
+        ),
+        step("dashboard.check_logo", "/settings/website", has_logo, false),
+        step(
+            "dashboard.check_texts",
+            "/settings/website",
+            own_texts,
+            false,
+        ),
+        step(
+            "dashboard.check_telegram",
+            "/settings/telegram",
+            telegram,
+            true,
+        ),
+    ];
+    let all_done = steps.iter().all(|s| s.done || s.optional);
+    Ok(if all_done { vec![] } else { steps })
+}
+
+impl DashboardPage {
+    fn steps_done(&self) -> usize {
+        self.checklist.iter().filter(|s| s.done).count()
+    }
+}
+
+/// The owner hides the "Getting started" list.
+pub async fn hide_checklist(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+) -> AppResult<Response> {
+    store::settings::hide_checklist(&state.db).await?;
+    crate::audit::record(
+        &state.db,
+        state.now_unix(),
+        Some(user.id),
+        "checklist.hidden",
+        "",
+    )
+    .await?;
+    Ok(Redirect::to("/dashboard").into_response())
 }
 
 impl DashboardPage {
@@ -76,8 +192,14 @@ pub async fn show(State(state): State<AppState>, user: CurrentUser) -> AppResult
     } else {
         None
     };
-    let first_steps = store::courses::list(&state.db).await?.is_empty();
+    let checklist = if user.role == Role::Owner {
+        checklist(&state, &p).await?
+    } else {
+        vec![]
+    };
+    let first_steps = user.role != Role::Owner && store::courses::list(&state.db).await?.is_empty();
     render(DashboardPage {
+        checklist,
         p,
         lessons,
         cash_today,

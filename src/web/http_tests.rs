@@ -409,3 +409,46 @@ async fn pages_carry_the_safety_headers() {
     assert_eq!(page.headers["cache-control"], "no-store");
     assert_eq!(page.headers["x-content-type-options"], "nosniff");
 }
+
+#[tokio::test]
+async fn a_new_centre_gets_a_getting_started_list_until_it_is_set_up() {
+    let (app, owner) = TestApp::with_owner().await;
+    let page = app.get("/dashboard", Some(&owner)).await;
+    assert!(page.body.contains("Getting started"));
+    assert!(page.body.contains("0 / 9"));
+
+    // A course and a room tick the first step.
+    sqlx::query("INSERT INTO courses (name, default_price) VALUES ('English', 400000)")
+        .execute(&app.state.db)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO rooms (name) VALUES ('Room 1')")
+        .execute(&app.state.db)
+        .await
+        .unwrap();
+    let page = app.get("/dashboard", Some(&owner)).await;
+    assert!(page.body.contains("1 / 9"));
+    assert!(page.body.contains("<li class=\"done\">"));
+
+    // Reception never sees it; the owner can hide it.
+    app.add_user("desk", "secret1", Role::Reception).await;
+    let desk = app.login("desk", "secret1").await;
+    assert!(
+        !app.get("/dashboard", Some(&desk))
+            .await
+            .body
+            .contains("Getting started")
+    );
+    let hidden = app
+        .post("/dashboard/checklist/hide", &[], Some(&desk))
+        .await;
+    assert_eq!(hidden.status, StatusCode::FORBIDDEN);
+    app.post("/dashboard/checklist/hide", &[], Some(&owner))
+        .await;
+    assert!(
+        !app.get("/dashboard", Some(&owner))
+            .await
+            .body
+            .contains("Getting started")
+    );
+}

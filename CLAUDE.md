@@ -49,7 +49,7 @@ UI languages in `i18n/{uz,ru,en}.json`.
   `src/tray.rs`, the Windows parts of `src/desktop.rs` and `build.rs` (icon resource) only compile
   there: push a branch and read the "Test (windows-latest)" job.
 - Releases: `.github/workflows/release.yml` (tag `vX.Y.Z` = Cargo.toml version, or a manual run for an
-  artifact only). The updater reads `github.com/<repo>/releases/latest`, so keep the asset names
+  artifact only). Update "New in this version" in `docs/release-notes.md` first: it is the page's text. The updater reads `github.com/<repo>/releases/latest`, so keep the asset names
   `Markaz-Setup.exe` and `SHA256SUMS.txt`.
 - Inline `style="..."` attributes are blocked by the Content-Security-Policy; size things with CSS
   classes or SVG attributes (the income chart is an SVG drawn in `templates/reports/income.html`).
@@ -75,3 +75,6 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - [x] Logins made by the program (`credentials.rs`, `web/logins.rs`, slips on A4), the Student role
       and its page `/me` (`web/me.rs`), giving a teacher a group from their page, teachers recording
       payments on their phones (`/t/pay`)
+- [x] Ready for any centre: logo, banner photos and website colour (`store/images.rs`, pictures in
+      the database), the owner's "Getting started" list, `docs/NEW-CENTRE.md`; release pages take
+      their text from `docs/release-notes.md`

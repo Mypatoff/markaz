@@ -5,6 +5,24 @@
   <h1>{{ p.t_with("dashboard.welcome", "name", p.user_name()) }}</h1>
   <p class="muted day-title">{{ p.weekday(p.today) }}, {{ p.date(p.today) }}</p>
 </div>
+{% if !checklist.is_empty() %}
+<section class="card checklist">
+  <div class="card-head">
+    <h2>{{ p.t("dashboard.getting_started") }} <span class="muted">{{ steps_done() }} / {{ checklist.len() }}</span></h2>
+    <form method="post" action="/dashboard/checklist/hide" class="inline-form"><button type="submit" class="small">{{ p.t("dashboard.hide_list") }}</button></form>
+  </div>
+  <p class="muted small">{{ p.t("dashboard.getting_started_hint") }}</p>
+  <ol class="check-steps">
+    {% for s in checklist %}
+    <li class="{% if s.done %}done{% endif %}">
+      <span class="check-mark" aria-hidden="true">{% if s.done %}&check;{% endif %}</span>
+      <a href="{{ s.href }}">{{ s.label }}</a>{% if s.optional %} <small class="muted">({{ p.t("dashboard.optional") }})</small>{% endif %}
+      {% if s.done %}<span class="sr-only">{{ p.t("dashboard.done") }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
 {% if first_steps %}
 <section class="card">
   <h2>{{ p.t("dashboard.first_steps") }}</h2>

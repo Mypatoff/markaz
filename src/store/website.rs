@@ -27,6 +27,20 @@ pub struct Website {
     pub faq: String,
     /// Empty sections show sample text (to be replaced by the centre's own).
     pub show_samples: bool,
+    /// The website's colour: one of `BRANDS`.
+    pub brand: String,
+}
+
+/// The colours a centre can give its website (each is a class `brand-<name>` in site.css).
+pub const BRANDS: [&str; 7] = ["teal", "blue", "indigo", "purple", "green", "orange", "red"];
+
+/// A colour that is not offered (an old or hand-made value) shows as the first one.
+pub fn brand_or_default(brand: &str) -> &'static str {
+    BRANDS
+        .iter()
+        .find(|b| **b == brand)
+        .copied()
+        .unwrap_or(BRANDS[0])
 }
 
 /// One item of a section: the part before `|` and the part after it.
@@ -72,7 +86,7 @@ pub async fn get(db: &SqlitePool) -> sqlx::Result<Website> {
     sqlx::query_as(
         "SELECT published, tagline, about, address, map_url, phones, hours, telegram_url,
                 instagram_url, show_stats, show_prices, show_teachers, advantages, results,
-                testimonials, faq, show_samples
+                testimonials, faq, show_samples, brand
          FROM website WHERE id = 1",
     )
     .fetch_one(db)
@@ -84,7 +98,7 @@ pub async fn save(db: &SqlitePool, w: &Website) -> sqlx::Result<()> {
         "UPDATE website SET published = ?, tagline = ?, about = ?, address = ?, map_url = ?,
              phones = ?, hours = ?, telegram_url = ?, instagram_url = ?, show_stats = ?,
              show_prices = ?, show_teachers = ?, advantages = ?, results = ?, testimonials = ?,
-             faq = ?, show_samples = ?
+             faq = ?, show_samples = ?, brand = ?
          WHERE id = 1",
     )
     .bind(w.published)
@@ -104,6 +118,7 @@ pub async fn save(db: &SqlitePool, w: &Website) -> sqlx::Result<()> {
     .bind(&w.testimonials)
     .bind(&w.faq)
     .bind(w.show_samples)
+    .bind(&w.brand)
     .execute(db)
     .await?;
     Ok(())

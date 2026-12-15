@@ -5,6 +5,7 @@ pub mod courses;
 pub mod days_off;
 pub mod enrollments;
 pub mod groups;
+pub mod images;
 pub mod lessons;
 pub mod payments;
 pub mod reports;

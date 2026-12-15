@@ -66,7 +66,18 @@ pub fn app(state: AppState) -> Router {
     Router::new()
         .route("/", get(site::home))
         .route("/dashboard", get(dashboard::show))
+        .route("/dashboard/checklist/hide", post(dashboard::hide_checklist))
         .route("/settings/website", get(site::settings).post(site::save))
+        .route(
+            "/settings/website/images/{name}",
+            post(site::upload_image)
+                .layer(DefaultBodyLimit::max(store::images::MAX_BYTES + 64 * 1024)),
+        )
+        .route(
+            "/settings/website/images/{name}/delete",
+            post(site::remove_image),
+        )
+        .route("/images/{name}", get(site::image))
         .route("/setup", get(login::setup_form).post(login::setup_submit))
         .route("/login", get(login::login_form).post(login::login_submit))
         .route("/logout", post(login::logout))
@@ -249,6 +260,14 @@ pub struct Page {
     pub active: &'static str,
     /// This page's address, so the language switch can come back to it.
     pub path: String,
+    /// The centre's own logo (`/images/logo?v=...`), when one was uploaded.
+    pub logo: Option<String>,
+}
+
+/// The centre's logo address, if it has one.
+async fn logo_url(state: &AppState) -> AppResult<Option<String>> {
+    let versions = store::images::versions(&state.db).await?;
+    Ok(store::images::url(&versions, "logo"))
 }
 
 pub struct LangOption {
@@ -277,6 +296,7 @@ impl Page {
             today: state.now().date(),
             active,
             path: path.to_owned(),
+            logo: logo_url(state).await?,
         })
     }
 
@@ -298,6 +318,7 @@ impl Page {
             today: state.now().date(),
             active: "",
             path: path.to_owned(),
+            logo: logo_url(state).await?,
         })
     }
 
@@ -410,6 +431,13 @@ impl Page {
 
     pub fn is_teacher(&self) -> bool {
         self.role() == Some(Role::Teacher)
+    }
+
+    /// The centre's logo, or the program's icon when none was uploaded.
+    pub fn logo_src(&self) -> String {
+        self.logo
+            .clone()
+            .unwrap_or_else(|| format!("/static/icon.svg?v={}", self.version()))
     }
 
     pub fn is_student(&self) -> bool {

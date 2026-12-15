@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ p.t("logins.slips") }} &middot; {{ heading }}</title>
   <link rel="stylesheet" href="/static/slips.css?v={{ p.version() }}">
+  <link rel="icon" href="{{ p.logo_src() }}">
 </head>
 <body>
   <div class="screen-only top">
@@ -38,7 +39,7 @@
   <main class="sheet{% if slips.len() == 1 %} one{% endif %}">
     {% for s in slips %}
     <section class="slip">
-      <header><strong>{{ p.centre }}</strong></header>
+      <header>{% if let Some(logo) = p.logo %}<img class="slip-logo" src="{{ logo }}" alt="">{% endif %}<strong>{{ p.centre }}</strong></header>
       <div class="slip-body">
         <div class="slip-text">
           <p class="who">{{ s.name }}</p>

@@ -69,10 +69,13 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+      # The page's text is docs/release-notes.md: update its "New in this version" before tagging.
       - name: Release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
+          name: Markaz ${{ steps.version.outputs.version }}
+          body_path: docs/release-notes.md
           files: |
             dist/Markaz-Setup.exe
             dist/Markaz.exe

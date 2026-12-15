@@ -269,3 +269,138 @@ async fn numbers_that_are_zero_are_not_shown() {
         "a new centre shows no zeros"
     );
 }
+
+#[tokio::test]
+async fn the_centre_uploads_its_logo_and_banner_photos() {
+    let (app, owner) = centre().await;
+    // A tiny PNG (only its first bytes matter to the check).
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR fake picture".to_vec();
+    let saved = app
+        .post_file("/settings/website/images/logo", "file", &png, Some(&owner))
+        .await;
+    assert_eq!(saved.location(), "/settings/website?ok=notice.image_saved");
+    let jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4];
+    app.post_file(
+        "/settings/website/images/slide1",
+        "file",
+        &jpeg,
+        Some(&owner),
+    )
+    .await;
+
+    // Anyone can fetch them (they are on the public site), with the right type.
+    let (status, headers, bytes) = app.get_bytes("/images/logo", "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["content-type"], "image/png");
+    assert_eq!(bytes, png);
+    let (_, headers, _) = app.get_bytes("/images/slide1", "").await;
+    assert_eq!(headers["content-type"], "image/jpeg");
+
+    // The logo replaces the program's icon; slide 1 shows the photo, slide 2 keeps its drawing.
+    let page = app.get("/", None).await;
+    assert!(page.body.contains("src=\"/images/logo?v="));
+    assert!(
+        page.body
+            .contains("class=\"slide-photo\" src=\"/images/slide1?v=")
+    );
+    assert_eq!(page.body.matches("class=\"slide-photo\"").count(), 1);
+    assert!(page.body.contains("has-photo"));
+    let desk = app.get("/dashboard", Some(&owner)).await;
+    assert!(desk.body.contains("src=\"/images/logo?v="));
+
+    // Not a picture (an SVG can carry a script), too big, or an unknown name: refused.
+    let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>";
+    for (name, bytes) in [
+        ("logo", svg.to_vec()),
+        ("logo", Vec::new()),
+        ("slide1", vec![0xFF; 10]),
+        ("favicon", png.clone()),
+    ] {
+        let refused = app
+            .post_file(
+                &format!("/settings/website/images/{name}"),
+                "file",
+                &bytes,
+                Some(&owner),
+            )
+            .await;
+        assert!(
+            refused.location().contains("err=notice.image_bad"),
+            "{name}"
+        );
+    }
+    let mut big = png.clone();
+    big.resize(crate::store::images::MAX_BYTES + 1, 0);
+    let too_big = app
+        .post_file("/settings/website/images/logo", "file", &big, Some(&owner))
+        .await;
+    assert_ne!(
+        too_big.location(),
+        "/settings/website?ok=notice.image_saved"
+    );
+    let (_, _, still) = app.get_bytes("/images/logo", "").await;
+    assert_eq!(still, png, "the old logo stays");
+    assert_eq!(
+        app.get_bytes("/images/other", "").await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    // Only the owner uploads; removing brings the icon back.
+    app.add_user("desk", "secret1", crate::auth::Role::Reception)
+        .await;
+    let desk_user = app.login("desk", "secret1").await;
+    let denied = app
+        .post_file(
+            "/settings/website/images/logo",
+            "file",
+            &png,
+            Some(&desk_user),
+        )
+        .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+    app.post("/settings/website/images/logo/delete", &[], Some(&owner))
+        .await;
+    assert_eq!(
+        app.get_bytes("/images/logo", "").await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert!(app.get("/", None).await.body.contains("/static/icon.svg"));
+}
+
+#[tokio::test]
+async fn the_website_takes_the_centres_colour() {
+    let (app, owner) = centre().await;
+    assert!(
+        app.get("/", None)
+            .await
+            .body
+            .contains("<body class=\"brand-teal\">")
+    );
+    app.post(
+        "/settings/website",
+        &[("published", "on"), ("brand", "purple")],
+        Some(&owner),
+    )
+    .await;
+    assert!(
+        app.get("/", None)
+            .await
+            .body
+            .contains("<body class=\"brand-purple\">")
+    );
+    let form = app.get("/settings/website", Some(&owner)).await;
+    assert!(form.body.contains("value=\"purple\" checked"));
+    // A colour that is not offered falls back to the first one.
+    app.post(
+        "/settings/website",
+        &[("published", "on"), ("brand", "\" onload=\"x")],
+        Some(&owner),
+    )
+    .await;
+    assert!(
+        app.get("/", None)
+            .await
+            .body
+            .contains("<body class=\"brand-teal\">")
+    );
+}

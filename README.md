@@ -59,9 +59,15 @@ Settings > Telegram, press "Check the token", tick "Send messages" and save. Par
 the student card or the receipt to the bot (or scan the card's QR code); the owner sends the owner code
 from the same tab to get an evening summary.
 
+## Giving it to a centre
+
+[docs/NEW-CENTRE.md](docs/NEW-CENTRE.md): installing, the first start, the "Getting started" list,
+the centre's logo, colour, photos and website texts, logins and slips, Telegram, backups.
+
 ## Releasing a new version
 
-1. Set `version` in `Cargo.toml` (for example `0.7.0`), commit and push.
+1. Set `version` in `Cargo.toml` (for example `0.7.0`) and write what is new in
+   `docs/release-notes.md` (the release page shows that file); commit and push.
 2. `git tag v0.7.0 && git push origin v0.7.0`. The Release workflow builds `Markaz-Setup.exe`,
    `Markaz.exe` and `SHA256SUMS.txt` and publishes them; every centre's Settings > Program then offers
    the update.

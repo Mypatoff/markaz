@@ -32,6 +32,14 @@ their phones over the centre's Wi-Fi. It works without the internet.
   and without JavaScript the first slide stays. With no items it is one slide with the centre's name.
 - The live numbers hide any that are 0, so a new centre does not show "0 students".
 - The site has its own look (`static/site.css`, `static/site.js`), separate from the desk's screens.
+- **Each centre's own look** (Settings > Website, owner): the website's **colour** (seven colours,
+  `store::website::BRANDS`, each a `brand-*` class in site.css; teal at first), the centre's **logo**
+  (on the website, at the top of every page, as the browser tab's icon and on login slips; the
+  program's icon while there is none) and **banner photos** 1 to 4 (behind the first four slides,
+  darkened on the text side; slides without one keep their drawing). Pictures are PNG, JPEG or WebP
+  (known by their first bytes, never by the browser's word; SVG is refused because it can carry
+  scripts), at most 2 MB, kept in the database (`images`) so backups include them, and served at
+  `/images/<name>?v=<when changed>` to anyone.
 
 ## 1. Users and roles
 
@@ -185,6 +193,11 @@ All amounts are whole so'm (`i64`), never fractions. The rules are in `src/billi
 - **Start page** (owner and reception): today's lessons (how many marked), today's cash, the total owed
   and the biggest debtors (tap to call), students in groups today with this month's new and left. The
   owner also sees this month's income.
+- **Getting started** (owner): a list of what a new centre sets up, each step ticked by itself when
+  done: courses and rooms, teachers, groups, students, a login for every teacher, the website's phone
+  or address, the logo, the website's own texts (or sample text turned off), and a Telegram bot
+  (optional). It goes away when every step but the optional one is done, or when the owner hides it.
+  The hand-over guide for a new centre is `docs/NEW-CENTRE.md`.
 - **Reports** (owner only), for one month (arrows or a month picker):
   - **Income**: what was paid (cancelled payments left out, refunds taken off) in total, by method, by
     course, teacher and group, what was charged for the month, and a 12-month chart (one bar per month,
