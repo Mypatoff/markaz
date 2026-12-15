@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("me.title") }}{% endblock %}
+{% block content %}
+<h1>{{ name }}</h1>
+
+<section class="card">
+  <h2>{{ p.t("me.money") }}</h2>
+  {% if owed > 0 %}
+  <p><span class="badge debt big">{{ p.t("money.owes") }}: {{ p.money(owed) }}</span></p>
+  {% else if ahead > 0 %}
+  <p><span class="badge ok big">{{ p.t("me.paid_ahead") }}: {{ p.money(ahead) }}</span></p>
+  {% else %}
+  <p><span class="badge ok big">{{ p.t("me.nothing_owed") }}</span></p>
+  {% endif %}
+  {% if !payments.is_empty() %}
+  <h3>{{ p.t("me.payments") }}</h3>
+  <div class="table-wrap">
+  <table class="table">
+    <tbody>
+      {% for pay in payments %}
+      <tr>
+        <td>{{ p.date(pay.paid_on) }}</td>
+        <td>{{ pay.group_name }}<br><small class="muted">{{ method_label(pay) }}</small></td>
+        <td class="num">{{ p.money(pay.amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+{% if groups.is_empty() %}
+<section class="card"><p class="muted">{{ p.t("me.no_groups") }}</p></section>
+{% endif %}
+{% for g in groups %}
+<section class="card">
+  <h2>{{ g.name }}</h2>
+  <p class="muted">{{ g.course }} &middot; {{ g.teacher }}</p>
+  <p><strong>{{ p.days(g.weekdays) }}, {{ p.time_range(g.start_minute, g.length_minutes) }}</strong>{% if !g.room.is_empty() %} &middot; {{ g.room }}{% endif %}</p>
+  {% if g.balance > 0 %}<p><span class="badge debt">{{ p.t("money.owes") }}: {{ p.money(g.balance) }}</span></p>{% endif %}
+  <h3>{{ p.t("me.attendance") }} &middot; {{ month_label }}</h3>
+  {% if g.marks.is_empty() %}
+  <p class="muted small">{{ p.t("me.no_marks") }}</p>
+  {% else %}
+  <div class="mark-totals">
+    <span class="mark-total present"><strong>{{ g.came }}</strong> {{ p.t("me.came") }}</span>
+    <span class="mark-total absent"><strong>{{ g.missed }}</strong> {{ p.t("me.missed") }}</span>
+  </div>
+  <ul class="plain-list">
+    {% for m in g.marks %}<li>{{ p.weekday(m.day) }}, {{ p.date(m.day) }} &middot; <span class="mark-pill {{ m.class }}">{{ m.label }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if let Some(tg) = telegram %}
+<section class="card telegram-card">
+  <h2>Telegram</h2>
+  <div class="tg-row">
+    <div>
+      <p class="small">{{ p.t("me.telegram_hint") }}</p>
+      <p class="phone-url"><code>/start {{ tg.code }}</code></p>
+      {% if let Some(link) = tg.link %}<p><a class="button primary" href="{{ link }}" rel="noreferrer">{{ p.t("me.open_telegram") }}</a></p>{% endif %}
+    </div>
+    {% if !tg.qr_svg.is_empty() %}<div class="qr">{{ tg.qr_svg|safe }}</div>{% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

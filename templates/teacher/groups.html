@@ -2,6 +2,13 @@
 {% block title %}{{ p.t("nav.my_groups") }}{% endblock %}
 {% block content %}
 <h1>{{ p.t("nav.my_groups") }}</h1>
+{% include "notice.html" %}
+{% if take_payments && taken_today != 0 %}
+<section class="card taken-today">
+  <p>{{ p.t("teacher.taken_today") }}: <strong>{{ p.money(taken_today) }}</strong></p>
+  <p class="muted small">{{ p.t("teacher.hand_over") }}</p>
+</section>
+{% endif %}
 {% if groups.is_empty() %}
 <section class="card"><p class="muted">{{ p.t("group.none") }}</p></section>
 {% endif %}
@@ -12,7 +19,33 @@
   {% if tg.students.is_empty() %}
   <p class="muted">{{ p.t("group.no_students") }}</p>
   {% else %}
-  <ol class="names">{% for name in tg.students %}<li>{{ name }}</li>{% endfor %}</ol>
+  <ol class="t-students">
+    {% for s in tg.students %}
+    <li>
+      <div class="t-student">
+        <span class="t-name">{{ s.name }}</span>
+        <span class="t-badges">
+          {% if s.missed > 0 %}<span class="mark-pill absent">{{ p.t_with("teacher.missed", "count", s.missed.to_string().as_str()) }}</span>{% endif %}
+          {% if take_payments %}{% if s.owes > 0 %}<span class="badge debt">{{ p.money(s.owes) }}</span>{% else %}<span class="badge ok">{{ p.t("teacher.paid_up") }}</span>{% endif %}{% endif %}
+        </span>
+      </div>
+      {% if take_payments %}
+      <details class="t-pay">
+        <summary class="button small">{{ p.t("teacher.paid") }}</summary>
+        <form method="post" action="/t/pay/{{ s.enrollment_id }}" class="form">
+          <label>{{ p.t("money.amount") }}
+            <input name="amount" inputmode="numeric" required{% if s.owes > 0 %} value="{{ s.owes }}"{% else %} value="{{ tg.group.monthly_price }}"{% endif %}>
+          </label>
+          <div class="t-methods">
+            {% for m in methods %}<label class="check"><input type="radio" name="method" value="{{ m.code }}"{% if m.checked %} checked{% endif %}> {{ m.label }}</label>{% endfor %}
+          </div>
+          <button type="submit" class="primary">{{ p.t("teacher.save_payment") }}</button>
+        </form>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
   {% endif %}
 </section>
 {% endfor %}

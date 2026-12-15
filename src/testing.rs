@@ -105,6 +105,8 @@ impl TestApp {
             role,
             language: Lang::En,
             teacher_id: None,
+            student_id: None,
+            starter_password: None,
         };
         store::users::create(&self.state.db, &user, self.state.now_unix())
             .await

@@ -34,6 +34,11 @@
       <a href="/t/groups"{% if p.active == "teacher_groups" %} aria-current="page"{% endif %}>{{ p.t("nav.my_groups") }}</a>
     </nav>
     {% endif %}
+    {% if p.is_student() %}
+    <nav class="menu">
+      <a href="/me"{% if p.active == "me" %} aria-current="page"{% endif %}>{{ p.t("me.title") }}</a>
+    </nav>
+    {% endif %}
 
     <div class="topbar-right">
       {% if p.user.is_none() %}

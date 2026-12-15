@@ -50,9 +50,9 @@ impl DashboardPage {
 }
 
 pub async fn show(State(state): State<AppState>, user: CurrentUser) -> AppResult<Response> {
-    // Teachers have their own phone pages.
-    if user.role == Role::Teacher {
-        return Ok(Redirect::to("/t").into_response());
+    // Teachers and students have their own phone pages; only the desk sees this one.
+    if !matches!(user.role, Role::Owner | Role::Reception) {
+        return Ok(Redirect::to(user.role.home()).into_response());
     }
     let p = Page::for_user(&state, &user, "dashboard", "/dashboard").await?;
     let today = p.today;

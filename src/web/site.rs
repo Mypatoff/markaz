@@ -134,6 +134,7 @@ impl HomePage {
         match self.p.user.as_ref().map(|u| u.role) {
             Some(Role::Owner | Role::Reception) => ("/dashboard", self.p.t("site.dashboard")),
             Some(Role::Teacher) => ("/t", self.p.t("site.my_lessons")),
+            Some(Role::Student) => ("/me", self.p.t("site.my_page")),
             None => ("/login", self.p.t("login.submit")),
         }
     }

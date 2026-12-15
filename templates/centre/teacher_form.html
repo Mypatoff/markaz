@@ -3,6 +3,7 @@
 {% block content %}
 <h1>{{ p.t("settings.title") }}</h1>
 {% include "settings_tabs.html" %}
+{% include "notice.html" %}
 <section class="card narrow-left">
   <h2>{% if id.is_some() %}{{ p.t("teacher.edit") }}{% else %}{{ p.t("teacher.add") }}{% endif %}</h2>
   {% include "errors.html" %}
@@ -40,4 +41,48 @@
     </div>
   </form>
 </section>
+{% if let Some(id) = id %}
+<section class="card narrow-left">
+  <h2>{{ p.t("logins.title") }}</h2>
+  {% if let Some(l) = login %}
+  <p>{{ p.t("field.login") }}: <strong>{{ l.login }}</strong>{% if !l.active %} &middot; <span class="badge cancelled">{{ p.t("user.disabled") }}</span>{% endif %}</p>
+  <p class="muted small">{% if l.starter_password.is_some() %}{{ p.t("logins.made_up_hint") }}{% else %}{{ p.t("logins.own_hint") }}{% endif %}</p>
+  <div class="buttons">
+    {% if l.starter_password.is_some() %}<a class="button primary" href="/settings/teachers/{{ id }}/slip">{{ p.t("logins.print_slip") }}</a>{% endif %}
+    <form method="post" action="/settings/teachers/{{ id }}/new-password" class="inline-form">
+      <button type="submit">{{ p.t("logins.new_password") }}</button>
+    </form>
+  </div>
+  {% else %}
+  <p class="muted">{{ p.t("logins.teacher_none") }}</p>
+  <form method="post" action="/settings/teachers/{{ id }}/login">
+    <button type="submit" class="primary">{{ p.t("logins.make") }}</button>
+  </form>
+  {% endif %}
+</section>
+<section class="card narrow-left">
+  <h2>{{ p.t("teacher.groups") }}</h2>
+  {% if groups.is_empty() %}
+  <p class="muted">{{ p.t("teacher.no_groups") }}</p>
+  {% else %}
+  <ul class="plain-list">
+    {% for g in groups %}
+    <li><a href="/groups/{{ g.id }}">{{ g.name }}</a> <span class="muted">&middot; {{ p.days(g.weekdays) }} {{ p.time_range(g.start_minute, g.length_minutes) }} &middot; {{ g.room_name }} &middot; {{ g.student_count }} {{ p.t("teacher.students_short") }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if !other_groups.is_empty() %}
+  <form method="post" action="/settings/teachers/{{ id }}/groups" class="form">
+    <label>{{ p.t("teacher.give_group") }}
+      <select name="group_id" required>
+        <option value="">&mdash;</option>
+        {% for g in other_groups %}<option value="{{ g.value }}">{{ g.label }}</option>{% endfor %}
+      </select>
+      <small>{{ p.t("teacher.give_group_hint") }}</small>
+    </label>
+    <div><button type="submit">{{ p.t("teacher.give") }}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

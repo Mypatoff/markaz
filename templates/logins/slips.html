@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="{{ p.lang.code() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ p.t("logins.slips") }} &middot; {{ heading }}</title>
+  <link rel="stylesheet" href="/static/slips.css?v={{ p.version() }}">
+</head>
+<body>
+  <div class="screen-only top">
+    <div class="bar">
+      <a class="button" href="{{ back }}">&larr; {{ heading }}</a>
+      {% if !slips.is_empty() %}<button type="button" class="primary" data-print>{{ p.t("logins.print") }}</button>{% endif %}
+    </div>
+    {% include "notice.html" %}
+    <h1>{{ p.t("logins.slips") }}: {{ heading }}</h1>
+    {% if without_login > 0 %}
+    <form method="post" action="{{ make_url }}" class="box">
+      <p>{{ p.t_with("logins.without", "count", without_login.to_string().as_str()) }}</p>
+      <button type="submit" class="primary">{{ p.t("logins.make_missing") }}</button>
+    </form>
+    {% endif %}
+    {% if !own_password.is_empty() %}
+    <div class="box">
+      <p>{{ p.t("logins.own_password") }}</p>
+      <ul>{% for name in own_password %}<li>{{ name }}</li>{% endfor %}</ul>
+      {% if let Some(url) = new_password_url %}
+      <form method="post" action="{{ url }}"><button type="submit">{{ p.t("logins.new_password") }}</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if slips.is_empty() && own_password.is_empty() && without_login == 0 %}
+    <p class="muted">{{ p.t("logins.nobody") }}</p>
+    {% endif %}
+    {% if !slips.is_empty() %}<p class="muted small">{{ p.t("logins.keep_safe") }}</p>{% endif %}
+  </div>
+
+  <main class="sheet{% if slips.len() == 1 %} one{% endif %}">
+    {% for s in slips %}
+    <section class="slip">
+      <header><strong>{{ p.centre }}</strong></header>
+      <div class="slip-body">
+        <div class="slip-text">
+          <p class="who">{{ s.name }}</p>
+          <dl>
+            <dt>{{ p.t("field.login") }}</dt><dd>{{ s.login }}</dd>
+            <dt>{{ p.t("field.password") }}</dt><dd>{{ s.password }}</dd>
+          </dl>
+          {% if let Some(a) = address %}<p class="address">{{ a }}</p>{% endif %}
+        </div>
+        {% if !qr.is_empty() %}<div class="slip-qr">{{ qr|safe }}</div>{% endif %}
+      </div>
+      <p class="how">{{ p.t("logins.how") }}</p>
+    </section>
+    {% endfor %}
+  </main>
+
+  {% if let Some(url) = new_password_url %}{% if !slips.is_empty() %}
+  <form method="post" action="{{ url }}" class="screen-only bar new-password">
+    <span class="muted small">{{ p.t("logins.new_password_hint") }}</span>
+    <button type="submit">{{ p.t("logins.new_password") }}</button>
+  </form>
+  {% endif %}{% endif %}
+  <script src="/static/print.js?v={{ p.version() }}"></script>
+</body>
+</html>

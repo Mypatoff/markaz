@@ -28,7 +28,7 @@
         <td>{{ t.full_name }}</td>
         <td>{{ t.phone }}</td>
         <td>{% if t.is_percent() %}{{ t.pay_value }}% {{ p.t("teacher.pay_percent_short") }}{% else %}{{ p.money(t.pay_value) }} {{ p.t("teacher.pay_per_lesson_short") }}{% endif %}</td>
-        <td>{% if let Some(login) = t.login %}{{ login }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+        <td>{% if let Some(login) = t.login %}{{ login }}{% else %}<form method="post" action="/settings/teachers/{{ t.id }}/login" class="inline-form"><button type="submit" class="small">{{ p.t("logins.make") }}</button></form>{% endif %}</td>
         <td>{% if t.active %}{{ p.t("common.active") }}{% else %}{{ p.t("common.inactive") }}{% endif %}</td>
         <td class="actions"><a href="/settings/teachers/{{ t.id }}">{{ p.t("common.edit") }}</a></td>
       </tr>

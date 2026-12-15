@@ -440,6 +440,7 @@ async fn add_rows(
             note: "",
         };
         let student_id = store::students::create(&state.db, &input, now).await?;
+        super::logins::make_for_student(state, student_id, input.full_name).await?;
         added += 1;
         if let (Some(group_id), Some(day)) = (c.group_id, c.first_day)
             && enrol_student(state, user, student_id, group_id, day)

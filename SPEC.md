@@ -39,7 +39,8 @@ their phones over the centre's Wi-Fi. It works without the internet.
 |---|---|---|
 | Owner | reception PC (or any PC/phone on the LAN) | everything: settings, users, prices, reports, teacher pay, cancelling payments, backups |
 | Reception | reception PC | students and enrolments (without discounts), attendance, taking payments; sees groups and the timetable. No settings, prices, discounts, group changes, reports or cancelling payments |
-| Teacher | phone, pages under `/t` | today's lessons, attendance of **their own groups only**, for today and yesterday; names of their own students |
+| Teacher | phone, pages under `/t` | today's lessons, attendance of **their own groups only**, for today and yesterday; their own students' names, absences this month and (if the owner allows) what they owe, and recording their payments |
+| Student | phone, page `/me` | the student (or their parents) sees **only their own** groups and times, this month's attendance, what is owed and the latest payments |
 
 - The first start shows **Create owner account** (centre name, owner name, login, password, language).
   Until an owner exists every page leads there; afterwards that page is gone.
@@ -48,6 +49,21 @@ their phones over the centre's Wi-Fi. It works without the internet.
 - After 5 wrong passwords for one login within 15 minutes, that login must wait 1 minute.
 - Passwords are stored as argon2id hashes. Session tokens are random (32 bytes); the database keeps
   only their SHA-256, so a copied database does not give working sessions.
+- **Made-up logins.** The program makes logins for teachers and students so nobody has to invent one:
+  - the login comes from the name (`Dilnoza Karimova` gives `dilnoza.k`, then `dilnoza.k2`...;
+    Cyrillic is written in Latin letters), the password is a word and six digits (`kitob-482913`);
+  - a teacher's login is made with one click on Settings > Teachers (or the teacher's page);
+  - every new student gets one when added or imported; "Make logins for all of them" on Students
+    covers students added before; a student's card can make one, give a new password, or turn it off;
+  - a **slip** (centre, name, login, password, the login page's address and its QR code) prints on A4,
+    two across, to cut out: one person's from their card or page, a whole group's from the group page.
+- A made-up password is **kept readable** (`users.starter_password`) so a lost slip can be printed
+  again. It protects nothing the staff cannot see anyway, so it is not hashed (that also keeps "logins
+  for everyone" fast); it is checked as text in about the time a hash check takes. When the person
+  picks their own password on My account it is hashed as usual and the readable one is deleted; from
+  then on "New password" (which logs them out everywhere) is the only way back to a slip.
+- A student's login works only while the student is not archived (restoring brings it back). Student
+  logins are not on the Users tab.
 - Every form that changes something is a POST. A POST whose `Origin` (or `Referer`) names another
   site is refused (403).
 - Plain HTTP on the local network is an accepted trade-off (same as ClubControl): the app is meant for
@@ -68,7 +84,9 @@ centre's default language is set in Settings.
 - **Courses**: name, default monthly price.
 - **Rooms**: name, capacity.
 - **Teachers**: name, phone, pay rule (percent of collected payments of their groups, or a fixed sum
-  per lesson held), optional login (role Teacher).
+  per lesson held), optional login (role Teacher). The teacher's page lists their active groups and
+  can **give the teacher another group** (it moves only if the teacher is free at its times: the same
+  conflict check as the group form).
 - **Groups**: name, course, teacher, room, monthly price (starts as the course's default), weekdays
   (for example Mon/Wed/Fri), start time, length in minutes, start date, optional end date, status
   (active / finished).
@@ -144,6 +162,13 @@ All amounts are whole so'm (`i64`), never fractions. The rules are in `src/billi
 - **Payments** (owner and reception): for one of the student's groups; sum, method (cash, card, transfer),
   optional note; who took it and when are kept; a receipt number counting up from 1. Paying more than owed
   is allowed (paid ahead). After saving, an 80 mm receipt opens with a Print button.
+- **Teachers' payments** (Settings > General, "Teachers can record payments on their phones", on by
+  default): on My groups a teacher sees what each of their students owes and this month's absences,
+  and a "Paid" form (sum filled in with the debt, method). Only for a student in one of their own
+  groups now, at most 10 000 000 at once (a slip of the finger is caught; the desk has no limit). It is
+  an ordinary payment taken by the teacher: receipt number, Telegram message, audit log, Money > Cash
+  under the teacher's name, cancelled by the owner like any other. The teacher's pages show "You took
+  today" to hand over to the desk. Turned off, teachers see no money at all.
 - **Cancelling** (owner only, with a reason): the payment stays on the lists, struck through, and no
   longer counts. Payments are never deleted. Written to the audit log.
 - **Refund** (owner only): gives back at most what was paid ahead in a group; it is a payment with a

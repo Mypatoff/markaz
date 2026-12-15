@@ -8,6 +8,7 @@
   </div>
   <div class="buttons">
     <a class="button" href="/groups/{{ group.id }}/attendance">{{ p.t("attendance.month") }}</a>
+    <a class="button" href="/groups/{{ group.id }}/slips">{{ p.t("logins.slips") }}</a>
     {% if p.is_owner() %}<a class="button" href="/groups/{{ group.id }}/edit">{{ p.t("common.edit") }}</a>{% endif %}
   </div>
 </div>

@@ -6,8 +6,8 @@ use axum::response::{IntoResponse, Redirect, Response};
 use serde::Deserialize;
 
 use super::{
-    NoticeQuery, Page, not_found_page, password_problem, redirect_ok, render, required_text,
-    ticked, valid_login,
+    Choice, Notice, NoticeQuery, Page, not_found_page, password_problem, redirect_err, redirect_ok,
+    render, required_text, ticked, valid_login,
 };
 use crate::auth::{self, RequireOwner, Role};
 use crate::error::AppResult;
@@ -21,10 +21,7 @@ use crate::store::teachers::{PayKind, Teacher, TeacherInput};
 use crate::store::users::{NewUser, UserRow};
 use crate::{audit, store};
 
-/// The checkbox value a form sends when "active" is ticked.
-fn checked(on: bool) -> Option<String> {
-    on.then(|| "on".to_owned())
-}
+use super::checked;
 
 // ---------------------------------------------------------------------------------- courses
 
@@ -411,6 +408,62 @@ struct TeacherFormPage {
     id: Option<i64>,
     form: TeacherForm,
     errors: Vec<String>,
+    /// The teacher's login, if one was made.
+    login: Option<store::users::LoginInfo>,
+    /// The teacher's active groups.
+    groups: Vec<store::groups::Group>,
+    /// Other active groups the owner can give this teacher.
+    other_groups: Vec<Choice>,
+    notice: Option<Notice>,
+}
+
+/// The teacher form, with (for a saved teacher) their login and groups below it.
+async fn teacher_page(
+    state: &AppState,
+    user: &auth::CurrentUser,
+    id: Option<i64>,
+    form: TeacherForm,
+    errors: Vec<String>,
+    notice: Option<Notice>,
+) -> AppResult<Response> {
+    let path = match id {
+        Some(id) => format!("/settings/teachers/{id}"),
+        None => "/settings/teachers/new".to_owned(),
+    };
+    let p = Page::for_user(state, user, "settings", &path).await?;
+    let (mut login, mut groups, mut other_groups) = (None, vec![], vec![]);
+    if let Some(id) = id {
+        login = store::users::login_of_teacher(&state.db, id).await?;
+        let filter = store::groups::Filter {
+            status: Some(store::groups::GroupStatus::Active),
+            ..store::groups::Filter::default()
+        };
+        for g in store::groups::list(&state.db, &filter, p.today).await? {
+            if g.teacher_id == id {
+                groups.push(g);
+            } else {
+                let label = format!(
+                    "{} \u{b7} {} \u{b7} {} {}",
+                    g.name,
+                    g.teacher_name,
+                    p.days(&g.weekdays),
+                    format::hhmm(g.start_minute)
+                );
+                other_groups.push(Choice::new(g.id, label, false));
+            }
+        }
+    }
+    render(TeacherFormPage {
+        p,
+        tab: "teachers",
+        id,
+        form,
+        errors,
+        login,
+        groups,
+        other_groups,
+        notice,
+    })
 }
 
 struct CheckedTeacher {
@@ -470,7 +523,6 @@ pub async fn teacher_new(
     State(state): State<AppState>,
     RequireOwner(user): RequireOwner,
 ) -> AppResult<Response> {
-    let p = Page::for_user(&state, &user, "settings", "/settings/teachers/new").await?;
     let form = TeacherForm {
         full_name: String::new(),
         phone: String::new(),
@@ -478,13 +530,7 @@ pub async fn teacher_new(
         pay_value: String::new(),
         active: checked(true),
     };
-    render(TeacherFormPage {
-        p,
-        tab: "teachers",
-        id: None,
-        form,
-        errors: vec![],
-    })
+    teacher_page(&state, &user, None, form, vec![], None).await
 }
 
 pub async fn teacher_create(
@@ -494,16 +540,7 @@ pub async fn teacher_create(
 ) -> AppResult<Response> {
     let t = match check_teacher(user.language, &form) {
         Ok(t) => t,
-        Err(errors) => {
-            let p = Page::for_user(&state, &user, "settings", "/settings/teachers/new").await?;
-            return render(TeacherFormPage {
-                p,
-                tab: "teachers",
-                id: None,
-                form,
-                errors,
-            });
-        }
+        Err(errors) => return teacher_page(&state, &user, None, form, errors, None).await,
     };
     let input = TeacherInput {
         full_name: &t.full_name,
@@ -529,31 +566,84 @@ pub async fn teacher_form(
     State(state): State<AppState>,
     RequireOwner(user): RequireOwner,
     Path(id): Path<i64>,
+    Query(query): Query<NoticeQuery>,
 ) -> AppResult<Response> {
     let Some(teacher) = store::teachers::get(&state.db, id).await? else {
         return not_found_page(&state, &user).await;
     };
-    let p = Page::for_user(
+    let notice = query.notice(user.language);
+    teacher_page(
         &state,
         &user,
-        "settings",
-        &format!("/settings/teachers/{id}"),
+        Some(id),
+        saved_teacher_form(teacher),
+        vec![],
+        notice,
     )
-    .await?;
-    let form = TeacherForm {
+    .await
+}
+
+fn saved_teacher_form(teacher: store::teachers::Teacher) -> TeacherForm {
+    TeacherForm {
         full_name: teacher.full_name,
         phone: teacher.phone,
         pay_kind: teacher.pay_kind.code().to_owned(),
         pay_value: teacher.pay_value.to_string(),
         active: checked(teacher.active),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct GiveGroupForm {
+    group_id: String,
+}
+
+/// Pairs a teacher with a group from the teacher's page: the group gets this teacher, if the
+/// teacher is free at the group's times.
+pub async fn teacher_give_group(
+    State(state): State<AppState>,
+    RequireOwner(user): RequireOwner,
+    Path(id): Path<i64>,
+    Form(form): Form<GiveGroupForm>,
+) -> AppResult<Response> {
+    let Some(teacher) = store::teachers::get(&state.db, id).await? else {
+        return not_found_page(&state, &user).await;
     };
-    render(TeacherFormPage {
-        p,
-        tab: "teachers",
-        id: Some(id),
-        form,
-        errors: vec![],
-    })
+    let today = state.now().date();
+    let group = match form.group_id.parse::<i64>() {
+        Ok(group_id) => store::groups::get(&state.db, group_id, today).await?,
+        Err(_) => None,
+    };
+    let Some((group, mut input)) = group.and_then(|g| g.input().map(|input| (g, input))) else {
+        return Ok(redirect_err(
+            &format!("/settings/teachers/{id}"),
+            "pick_group",
+        ));
+    };
+    input.teacher_id = id;
+    let errors =
+        super::groups::clash_errors(&state, user.language, &input, Some(group.id), today).await?;
+    if !errors.is_empty() {
+        let form = saved_teacher_form(teacher);
+        return teacher_page(&state, &user, Some(id), form, errors, None).await;
+    }
+    store::groups::set_teacher(&state.db, group.id, id).await?;
+    let details = format!(
+        "{}: {} -> {}",
+        group.name, group.teacher_name, teacher.full_name
+    );
+    audit::record(
+        &state.db,
+        state.now_unix(),
+        Some(user.id),
+        "group.teacher_changed",
+        &details,
+    )
+    .await?;
+    Ok(redirect_ok(
+        &format!("/settings/teachers/{id}"),
+        "group_given",
+    ))
 }
 
 pub async fn teacher_update(
@@ -567,17 +657,7 @@ pub async fn teacher_update(
     }
     let t = match check_teacher(user.language, &form) {
         Ok(t) => t,
-        Err(errors) => {
-            let path = format!("/settings/teachers/{id}");
-            let p = Page::for_user(&state, &user, "settings", &path).await?;
-            return render(TeacherFormPage {
-                p,
-                tab: "teachers",
-                id: Some(id),
-                form,
-                errors,
-            });
-        }
+        Err(errors) => return teacher_page(&state, &user, Some(id), form, errors, None).await,
     };
     let input = TeacherInput {
         full_name: &t.full_name,
@@ -587,6 +667,7 @@ pub async fn teacher_update(
         active: ticked(&form.active),
     };
     store::teachers::update(&state.db, id, &input).await?;
+    store::users::rename(&state.db, store::users::Owner::Teacher(id), &t.full_name).await?;
     audit::record(
         &state.db,
         state.now_unix(),
@@ -725,6 +806,8 @@ pub async fn user_create(
         role,
         language: settings_lang,
         teacher_id,
+        student_id: None,
+        starter_password: None,
     };
     let now = state.now_unix();
     match store::users::create(&state.db, &new_user, now).await {

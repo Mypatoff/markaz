@@ -11,6 +11,13 @@
     <a class="button primary" href="/students/new">{{ p.t("student.add") }}</a>
   </div>
 </div>
+{% include "notice.html" %}
+{% if without_login > 0 %}
+<form method="post" action="/students/logins" class="card inline-card">
+  <p>{{ p.t_with("logins.students_without", "count", without_login.to_string().as_str()) }}</p>
+  <button type="submit" class="primary">{{ p.t("logins.make_all") }}</button>
+</form>
+{% endif %}
 <form method="get" action="/students" class="search">
   <input type="search" name="q" value="{{ q }}" placeholder="{{ p.t("student.search_hint") }}" aria-label="{{ p.t("common.search") }}" autofocus>
   <label class="check"><input type="checkbox" name="archived"{% if archived %} checked{% endif %}> {{ p.t("student.show_archived") }}</label>

@@ -219,6 +219,49 @@ pub struct StudentMark {
     pub status: Mark,
 }
 
+/// A student's marks from `from` to `to` (both included), oldest first.
+pub async fn marks_for_student_between(
+    db: &SqlitePool,
+    student_id: i64,
+    from: Date,
+    to: Date,
+) -> sqlx::Result<Vec<StudentMark>> {
+    sqlx::query_as(
+        "SELECT l.day, l.group_id, g.name AS group_name, a.status
+         FROM attendance a
+         JOIN lessons l ON l.id = a.lesson_id
+         JOIN study_groups g ON g.id = l.group_id
+         WHERE a.student_id = ? AND l.cancelled = 0 AND l.day BETWEEN ? AND ?
+         ORDER BY l.day, l.start_minute",
+    )
+    .bind(student_id)
+    .bind(from)
+    .bind(to)
+    .fetch_all(db)
+    .await
+}
+
+/// How many times each student of a group was absent from `from` to `to`: student id, count.
+pub async fn absences_in_group(
+    db: &SqlitePool,
+    group_id: i64,
+    from: Date,
+    to: Date,
+) -> sqlx::Result<Vec<(i64, i64)>> {
+    sqlx::query_as(
+        "SELECT a.student_id, COUNT(*)
+         FROM attendance a JOIN lessons l ON l.id = a.lesson_id
+         WHERE l.group_id = ? AND l.cancelled = 0 AND l.day BETWEEN ? AND ? AND a.status = ?
+         GROUP BY a.student_id",
+    )
+    .bind(group_id)
+    .bind(from)
+    .bind(to)
+    .bind(Mark::Absent)
+    .fetch_all(db)
+    .await
+}
+
 /// A student's latest marks, newest first.
 pub async fn recent_for_student(
     db: &SqlitePool,

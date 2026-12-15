@@ -1,0 +1,68 @@
+/* Login slips: printed on A4, two across, cut along the dashed lines. On screen the sheet is shown
+   on a grey page with the buttons above it. */
+@page { size: A4; margin: 10mm; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  background: #eef1f4;
+  color: #111;
+}
+.top { max-width: 190mm; margin: 1rem auto; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; max-width: 190mm; margin: 0 auto 0.75rem; }
+.new-password { margin-top: 1rem; margin-bottom: 2rem; }
+h1 { font-size: 1.25rem; margin: 0.75rem 0; }
+.button, button {
+  font: inherit; font-size: 0.95rem; padding: 0.55rem 0.9rem; border-radius: 8px;
+  border: 1px solid #c5ccd5; background: #fff; color: #1c2430; text-decoration: none; cursor: pointer;
+}
+button.primary { background: #0f766e; border-color: #0f766e; color: #fff; font-weight: 600; }
+.box { background: #fff; border-radius: 10px; padding: 0.8rem 1rem; margin: 0 0 0.75rem; }
+.box p { margin: 0 0 0.5rem; }
+.box ul { margin: 0 0 0.6rem; }
+.muted { color: #5b6573; }
+.small { font-size: 0.85rem; }
+.alert { padding: 0.55rem 0.8rem; border-radius: 8px; margin-bottom: 0.5rem; }
+.alert.ok { background: #e6f4ea; color: #17663a; }
+.alert.error { background: #fdecea; color: #b42318; }
+
+.sheet {
+  width: 190mm;
+  margin: 0 auto 1rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+.sheet:empty { display: none; }
+/* One person's slip: a single slip-sized sheet, not half an empty page. */
+.sheet.one { width: 95mm; grid-template-columns: 1fr; }
+.slip {
+  padding: 5mm 6mm;
+  border: 1px dashed #9aa3ad;
+  margin: -0.5px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.slip header { font-size: 11pt; border-bottom: 1px solid #ddd; padding-bottom: 2mm; margin-bottom: 2mm; }
+.slip-body { display: flex; gap: 4mm; align-items: center; }
+.slip-text { flex: 1; min-width: 0; }
+.who { font-size: 12pt; font-weight: 700; margin: 0 0 2mm; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 1mm 3mm; margin: 0; font-size: 11pt; }
+dt { color: #444; }
+dd { margin: 0; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 700; font-size: 12pt; overflow-wrap: anywhere; }
+.address { margin: 2mm 0 0; font-size: 9pt; color: #333; overflow-wrap: anywhere; }
+.slip-qr { width: 26mm; flex-shrink: 0; }
+.slip-qr svg { width: 26mm; height: 26mm; }
+.how { margin: 2mm 0 0; font-size: 8.5pt; color: #444; }
+
+@media print {
+  body { background: #fff; }
+  .screen-only, .alert { display: none; }
+  .sheet { box-shadow: none; margin: 0; width: auto; }
+  .sheet.one { width: 95mm; }
+}
+@media (max-width: 760px) {
+  .sheet { width: auto; margin: 0 0.5rem 1rem; grid-template-columns: 1fr; }
+  .top, .bar { margin-left: 0.5rem; margin-right: 0.5rem; }
+}

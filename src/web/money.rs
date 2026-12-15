@@ -41,7 +41,7 @@ pub struct MethodOption {
     pub checked: bool,
 }
 
-fn method_options(lang: crate::i18n::Lang, checked: &str) -> Vec<MethodOption> {
+pub(super) fn method_options(lang: crate::i18n::Lang, checked: &str) -> Vec<MethodOption> {
     Method::ALL
         .iter()
         .map(|m| MethodOption {

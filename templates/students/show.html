@@ -191,6 +191,32 @@
   {% endif %}
 </section>
 
+<section class="card">
+  <h2>{{ p.t("logins.title") }}</h2>
+  {% if let Some(l) = login %}
+  <p>{{ p.t("field.login") }}: <strong>{{ l.login }}</strong>{% if !l.active %} &middot; <span class="badge cancelled">{{ p.t("user.disabled") }}</span>{% endif %}</p>
+  <p class="muted small">{{ p.t("logins.student_hint") }} {% if l.starter_password.is_some() %}{{ p.t("logins.made_up_hint") }}{% else %}{{ p.t("logins.own_hint") }}{% endif %}</p>
+  <div class="buttons">
+    {% if l.starter_password.is_some() %}<a class="button primary" href="/students/{{ student.id }}/slip">{{ p.t("logins.print_slip") }}</a>{% endif %}
+    <form method="post" action="/students/{{ student.id }}/new-password" class="inline-form">
+      <button type="submit">{{ p.t("logins.new_password") }}</button>
+    </form>
+    <form method="post" action="/students/{{ student.id }}/login-active" class="inline-form">
+      {% if l.active %}
+      <input type="hidden" name="active" value="0"><button type="submit">{{ p.t("user.disable") }}</button>
+      {% else %}
+      <input type="hidden" name="active" value="1"><button type="submit">{{ p.t("user.enable") }}</button>
+      {% endif %}
+    </form>
+  </div>
+  {% else %}
+  <p class="muted">{{ p.t("logins.student_none") }}</p>
+  {% if !student.archived %}
+  <form method="post" action="/students/{{ student.id }}/login"><button type="submit" class="primary">{{ p.t("logins.make") }}</button></form>
+  {% endif %}
+  {% endif %}
+</section>
+
 {% if let Some(tg) = telegram %}
 <section class="card telegram-card">
   <h2>Telegram</h2>

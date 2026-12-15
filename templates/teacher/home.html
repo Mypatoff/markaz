@@ -6,6 +6,12 @@
 {% if !linked %}
 <section class="card"><p class="muted">{{ p.t("teacher.not_linked") }}</p></section>
 {% else %}
+{% if taken_today != 0 %}
+<section class="card taken-today">
+  <p>{{ p.t("teacher.taken_today") }}: <strong>{{ p.money(taken_today) }}</strong></p>
+  <p class="muted small">{{ p.t("teacher.hand_over") }}</p>
+</section>
+{% endif %}
 <section class="card">
   <h2>{{ p.t("attendance.today") }} &middot; {{ p.weekday(p.today) }}, {{ p.date(p.today) }}</h2>
   {% if today.is_empty() %}

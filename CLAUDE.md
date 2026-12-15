@@ -10,7 +10,11 @@ UI languages in `i18n/{uz,ru,en}.json`.
 
 ## Layout
 - `src/main.rs` starts everything; `src/lib.rs` builds the router (`app()`), so tests can use it.
-- `src/auth.rs` login, sessions, role extractors (`CurrentUser`, `RequireOwner`, `RequireStaff`, `RequireTeacher`).
+- `src/auth.rs` login, sessions, role extractors (`CurrentUser`, `RequireOwner`, `RequireStaff`,
+  `RequireTeacher`, `RequireStudent`). A handler taking a bare `CurrentUser` must decide what each
+  role may see itself: a student's login must never reach a desk page.
+- Made-up passwords are kept readable in `users.starter_password` (for reprinting slips) and have no
+  hash; check passwords only with `auth::password_ok`, never `verify_password` directly.
 - `src/web/` request handlers, one file per area. `src/store/` database queries, one file per table group.
 - Pure logic lives in its own modules without database access, with unit tests: `schedule.rs`
   (weekdays, clashes), `format.rs` (money, dates, phones), `billing.rs` (fee rules).
@@ -49,6 +53,9 @@ UI languages in `i18n/{uz,ru,en}.json`.
   `Markaz-Setup.exe` and `SHA256SUMS.txt`.
 - Inline `style="..."` attributes are blocked by the Content-Security-Policy; size things with CSS
   classes or SVG attributes (the income chart is an SVG drawn in `templates/reports/income.html`).
+- A migration that rebuilds a table starts with `-- no-transaction` and turns foreign keys off
+  itself (see `migrations/0008_logins.sql`). `build.rs` makes cargo rebuild when a migration changes.
+- `cargo test` and clippy do not rebuild the program: run `cargo build` before trying it by hand.
 - The in-memory test database cannot be backed up with `VACUUM INTO` (it copies into memory); backup
   tests use a real file in a temp folder.
 
@@ -65,3 +72,6 @@ UI languages in `i18n/{uz,ru,en}.json`.
       `site.sample.*` until the centre writes its own
 - [x] Website redesign: own stylesheet `static/site.css` (never style.css) and a sliding banner of the
       "why us" items (`static/site.js`, pictures in `templates/public/art.html`)
+- [x] Logins made by the program (`credentials.rs`, `web/logins.rs`, slips on A4), the Student role
+      and its page `/me` (`web/me.rs`), giving a teacher a group from their page, teachers recording
+      payments on their phones (`/t/pay`)

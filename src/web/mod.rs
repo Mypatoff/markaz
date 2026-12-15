@@ -8,6 +8,8 @@ mod excel;
 mod groups;
 mod import;
 mod login;
+mod logins;
+mod me;
 mod money;
 mod program;
 mod reports;
@@ -21,6 +23,8 @@ pub use attendance::{DayLesson, lessons_on};
 
 #[cfg(test)]
 mod http_tests;
+#[cfg(test)]
+mod logins_tests;
 #[cfg(test)]
 mod phase2_tests;
 #[cfg(test)]
@@ -98,6 +102,30 @@ pub fn app(state: AppState) -> Router {
             get(centre::users).post(centre::user_create),
         )
         .route("/settings/users/{id}/active", post(centre::user_set_active))
+        .route("/settings/teachers/{id}/login", post(logins::teacher_make))
+        .route(
+            "/settings/teachers/{id}/new-password",
+            post(logins::teacher_new_password),
+        )
+        .route("/settings/teachers/{id}/slip", get(logins::teacher_slip))
+        .route(
+            "/settings/teachers/{id}/groups",
+            post(centre::teacher_give_group),
+        )
+        .route("/students/logins", post(logins::students_make_all))
+        .route("/students/{id}/login", post(logins::student_make))
+        .route(
+            "/students/{id}/new-password",
+            post(logins::student_new_password),
+        )
+        .route(
+            "/students/{id}/login-active",
+            post(logins::student_set_active),
+        )
+        .route("/students/{id}/slip", get(logins::student_slip))
+        .route("/groups/{id}/slips", get(logins::group_slips))
+        .route("/groups/{id}/logins", post(logins::group_make))
+        .route("/me", get(me::home))
         .route(
             "/settings/users/{id}/password",
             post(centre::user_set_password),
@@ -131,6 +159,7 @@ pub fn app(state: AppState) -> Router {
         .route("/account/password", post(settings::change_password))
         .route("/t", get(attendance::teacher_home))
         .route("/t/groups", get(attendance::teacher_groups))
+        .route("/t/pay/{id}", post(attendance::teacher_pay))
         .route("/attendance", get(attendance::day))
         .route(
             "/attendance/{group_id}/{date}",
@@ -383,6 +412,10 @@ impl Page {
         self.role() == Some(Role::Teacher)
     }
 
+    pub fn is_student(&self) -> bool {
+        self.role() == Some(Role::Student)
+    }
+
     pub fn user_name(&self) -> &str {
         self.user
             .as_ref()
@@ -463,6 +496,11 @@ pub fn qr_svg(text: &str) -> String {
 /// Checkboxes send their field only when ticked.
 pub fn ticked(value: &Option<String>) -> bool {
     value.is_some()
+}
+
+/// The other way round: how a ticked box is put back into a form.
+pub fn checked(on: bool) -> Option<String> {
+    on.then(|| "on".to_owned())
 }
 
 // ---------------------------------------------------------------------------------- language

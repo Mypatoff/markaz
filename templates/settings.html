@@ -27,6 +27,11 @@
       </select>
       <small>{{ p.t("settings.rounding_hint") }}</small>
     </label>
+    <label class="check">
+      <input type="checkbox" name="teachers_take_payments"{% if form.teachers_take_payments.is_some() %} checked{% endif %}>
+      {{ p.t("settings.teachers_take_payments") }}
+    </label>
+    <small class="muted">{{ p.t("settings.teachers_take_payments_hint") }}</small>
     <div><button type="submit" class="primary">{{ p.t("common.save") }}</button></div>
   </form>
 </section>

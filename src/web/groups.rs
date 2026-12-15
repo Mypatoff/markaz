@@ -312,7 +312,7 @@ async fn check_form(
 
 /// Error lines for groups that would meet at the same time in the same room or with the same
 /// teacher.
-async fn clash_errors(
+pub(super) async fn clash_errors(
     state: &AppState,
     lang: Lang,
     input: &GroupInput,

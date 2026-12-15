@@ -40,18 +40,25 @@ struct ListPage {
     rows: Vec<StudentRow>,
     /// More students match than are shown.
     cut_off: bool,
+    /// Students (not archived) who have no login yet.
+    without_login: usize,
+    notice: Option<Notice>,
 }
 
 pub async fn list(
     State(state): State<AppState>,
     RequireStaff(user): RequireStaff,
     Query(query): Query<ListQuery>,
+    Query(notice): Query<NoticeQuery>,
 ) -> AppResult<Response> {
     let p = Page::for_user(&state, &user, "students", "/students").await?;
     money::ensure_charges(&state.db, p.today, state.now_unix()).await?;
     let archived = query.archived.is_some();
     let rows = store::students::search(&state.db, &query.q, archived, p.today).await?;
+    let without_login = store::users::students_without_login(&state.db).await?.len();
     render(ListPage {
+        notice: notice.notice(p.lang),
+        without_login,
         p,
         q: query.q.trim().to_owned(),
         archived,
@@ -171,6 +178,8 @@ pub async fn create(
     };
     let now = state.now_unix();
     let id = store::students::create(&state.db, &student.input(), now).await?;
+    // Every new student gets a login straight away; its slip is on the student card.
+    super::logins::make_for_student(&state, id, &student.full_name).await?;
     audit::record(
         &state.db,
         now,
@@ -214,6 +223,12 @@ pub async fn update(
         Err(errors) => return form_page(&state, &user, Some(id), form, errors).await,
     };
     store::students::update(&state.db, id, &student.input()).await?;
+    store::users::rename(
+        &state.db,
+        store::users::Owner::Student(id),
+        &student.full_name,
+    )
+    .await?;
     audit::record(
         &state.db,
         state.now_unix(),
@@ -246,6 +261,8 @@ struct ShowPage {
     statement: Vec<StatementRow>,
     /// The parents' Telegram code, when a bot is set up.
     telegram: Option<super::telegram::StudentTelegram>,
+    /// The student's login (for the student and their parents), if one was made.
+    login: Option<store::users::LoginInfo>,
     notice: Option<Notice>,
 }
 
@@ -434,7 +451,9 @@ pub async fn show(
         .collect();
     let statement = statement(&state, p.lang, id).await?;
     let telegram = super::telegram::for_student(&state, id).await?;
+    let login = store::users::login_of_student(&state.db, id).await?;
     render(ShowPage {
+        login,
         notice: query.notice(p.lang),
         p,
         student,

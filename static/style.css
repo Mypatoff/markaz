@@ -487,3 +487,21 @@ input[type="month"] { width: auto; }
 /* ---------- phase 7: Telegram ---------- */
 .tg-row { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; justify-content: space-between; }
 .telegram-card .qr svg { width: 160px; height: 160px; }
+
+.plain-list { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.45rem; }
+
+/* ---------- teachers' group page: students, absences, "Paid" ---------- */
+.t-students { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.6rem; }
+.t-students > li { padding-bottom: 0.6rem; border-bottom: 1px solid var(--line, #e2e8f0); }
+.t-students > li:last-child { border-bottom: 0; }
+.t-student { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.t-name { font-weight: 600; }
+.t-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.t-pay { margin-top: 0.4rem; }
+.t-pay > summary { list-style: none; display: inline-block; }
+.t-pay > summary::-webkit-details-marker { display: none; }
+.t-pay[open] > form { margin-top: 0.6rem; padding: 0.75rem; border-radius: 10px; background: var(--soft, #f6f8fb); }
+.t-methods { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.taken-today p { margin: 0.2rem 0; }
+.inline-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.inline-card p { margin: 0; }

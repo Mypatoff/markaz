@@ -21,6 +21,7 @@ use crate::state::AppState;
 use crate::store::days_off::DayOff;
 use crate::store::groups::{Filter, Group, GroupStatus};
 use crate::store::lessons::{Lesson, Mark};
+use crate::store::payments::{Method, NewPayment};
 use crate::{audit, store, telegram};
 
 /// Teachers may mark today's lessons and those of this many days before.
@@ -149,6 +150,7 @@ pub async fn day(
 fn may_mark(user: &CurrentUser, group: &Group, day: Date, today: Date) -> bool {
     match user.role {
         Role::Owner | Role::Reception => true,
+        Role::Student => false,
         Role::Teacher => {
             user.teacher_id == Some(group.teacher_id)
                 && day <= today
@@ -621,6 +623,8 @@ struct TeacherHome {
     p: Page,
     /// The login is linked to a teacher (otherwise there is nothing to show).
     linked: bool,
+    /// What this teacher took today (payments recorded on the phone), to hand to the desk.
+    taken_today: i64,
     today: Vec<DayLesson>,
     yesterday: Vec<DayLesson>,
     notice: Option<Notice>,
@@ -640,8 +644,10 @@ pub async fn teacher_home(
         ),
         None => (vec![], vec![]),
     };
+    let taken_today = store::payments::taken_by_on(&state.db, user.id, p.today).await?;
     render(TeacherHome {
         notice: query.notice(p.lang),
+        taken_today,
         linked: user.teacher_id.is_some(),
         p,
         today,
@@ -649,9 +655,19 @@ pub async fn teacher_home(
     })
 }
 
+/// One student on the teacher's group page.
+pub struct TeacherStudent {
+    pub enrollment_id: i64,
+    pub name: String,
+    /// What the student owes in this group (shown only when teachers take payments).
+    pub owes: i64,
+    /// How many lessons of this group the student missed this month.
+    pub missed: i64,
+}
+
 pub struct TeacherGroup {
     pub group: Group,
-    pub students: Vec<String>,
+    pub students: Vec<TeacherStudent>,
 }
 
 #[derive(Template)]
@@ -659,14 +675,30 @@ pub struct TeacherGroup {
 struct TeacherGroups {
     p: Page,
     groups: Vec<TeacherGroup>,
+    /// The owner lets teachers record payments (Settings > General).
+    take_payments: bool,
+    taken_today: i64,
+    methods: Vec<super::money::MethodOption>,
+    notice: Option<Notice>,
 }
 
-/// A teacher's active groups and the names of their students (no phones, no money).
+/// A teacher's active groups and their students: absences this month and, when the owner lets
+/// teachers take payments, what each owes with a "Paid" form. No phone numbers.
 pub async fn teacher_groups(
     State(state): State<AppState>,
     RequireTeacher(user): RequireTeacher,
+    Query(query): Query<NoticeQuery>,
 ) -> AppResult<Response> {
     let p = Page::for_user(&state, &user, "teacher_groups", "/t/groups").await?;
+    let take_payments = store::settings::get(&state.db)
+        .await?
+        .is_some_and(|s| s.teachers_take_payments);
+    if take_payments {
+        crate::money::ensure_charges(&state.db, p.today, state.now_unix()).await?;
+    }
+    let charged = store::charges::totals_by_enrollment(&state.db).await?;
+    let paid = store::payments::totals_by_enrollment(&state.db).await?;
+    let (first, last) = month_bounds(p.today);
     let mut groups = vec![];
     if let Some(teacher_id) = user.teacher_id {
         let filter = Filter {
@@ -675,15 +707,95 @@ pub async fn teacher_groups(
             ..Filter::default()
         };
         for group in store::groups::list(&state.db, &filter, p.today).await? {
+            let missed: HashMap<i64, i64> =
+                store::lessons::absences_in_group(&state.db, group.id, first, last)
+                    .await?
+                    .into_iter()
+                    .collect();
             let students = store::enrollments::current_in_group(&state.db, group.id, p.today)
                 .await?
                 .into_iter()
-                .map(|e| e.student_name)
+                .map(|e| TeacherStudent {
+                    owes: charged.get(&e.id).copied().unwrap_or(0)
+                        - paid.get(&e.id).copied().unwrap_or(0),
+                    missed: missed.get(&e.student_id).copied().unwrap_or(0),
+                    enrollment_id: e.id,
+                    name: e.student_name,
+                })
                 .collect();
             groups.push(TeacherGroup { group, students });
         }
     }
-    render(TeacherGroups { p, groups })
+    let taken_today = store::payments::taken_by_on(&state.db, user.id, p.today).await?;
+    render(TeacherGroups {
+        methods: super::money::method_options(p.lang, Method::Cash.code()),
+        notice: query.notice(p.lang),
+        p,
+        groups,
+        take_payments,
+        taken_today,
+    })
+}
+
+/// The most a teacher can record at once, so a slip of the finger (an extra zero or two) is
+/// caught. The desk has no such limit.
+const TEACHER_MAX_PAYMENT: i64 = 10_000_000;
+
+#[derive(Deserialize)]
+pub struct TeacherPayForm {
+    #[serde(default)]
+    amount: String,
+    #[serde(default)]
+    method: String,
+}
+
+/// A teacher records a payment from their phone: only for a student who is in one of their own
+/// groups now, and only while the owner allows it. Like the desk's payments it gets a receipt
+/// number, tells the parents on Telegram, and shows on Money > Cash today under the teacher's name
+/// (the owner can cancel it there).
+pub async fn teacher_pay(
+    State(state): State<AppState>,
+    RequireTeacher(user): RequireTeacher,
+    Path(enrollment_id): Path<i64>,
+    Form(form): Form<TeacherPayForm>,
+) -> AppResult<Response> {
+    let today = state.now().date();
+    let allowed = store::settings::get(&state.db)
+        .await?
+        .is_some_and(|s| s.teachers_take_payments);
+    let Some(e) = store::enrollments::get(&state.db, enrollment_id).await? else {
+        return not_found_page(&state, &user).await;
+    };
+    let own_group = user.teacher_id == Some(e.teacher_id) && e.is_current(today);
+    if !allowed || !own_group {
+        return Ok(forbidden(&state, &user).await);
+    }
+    let amount = format::parse_money(&form.amount).filter(|&a| a > 0 && a <= TEACHER_MAX_PAYMENT);
+    let (Some(amount), Some(method)) = (amount, Method::from_code(&form.method)) else {
+        return Ok(redirect_err("/t/groups", "teacher_pay_invalid"));
+    };
+    let now = state.now_unix();
+    let payment = NewPayment {
+        student_id: e.student_id,
+        enrollment_id: e.id,
+        amount,
+        method,
+        note: "",
+        taken_by: user.id,
+        paid_at: now,
+        paid_on: today,
+    };
+    let id = store::payments::create(&state.db, &payment).await?;
+    telegram::on_payment(&state.db, id, today, now).await?;
+    let details = format!(
+        "{} {} ({}) {}",
+        e.student_name,
+        amount,
+        method.code(),
+        e.group_name
+    );
+    audit::record(&state.db, now, Some(user.id), "payment.taken", &details).await?;
+    Ok(redirect_ok("/t/groups", "payment_taken"))
 }
 
 #[cfg(test)]
@@ -701,6 +813,7 @@ mod tests {
             role,
             language: Lang::En,
             teacher_id,
+            student_id: None,
             token_hash: String::new(),
         }
     }
@@ -752,6 +865,12 @@ mod tests {
             &user(Role::Owner, None),
             &group(8),
             date!(2027 - 01 - 05),
+            today
+        )); // A student's login never marks anything.
+        assert!(!may_mark(
+            &user(Role::Student, None),
+            &group(8),
+            today,
             today
         ));
     }

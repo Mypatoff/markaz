@@ -41,6 +41,8 @@ pub struct SettingsForm {
     language: String,
     currency: String,
     rounding_step: String,
+    #[serde(default)]
+    teachers_take_payments: Option<String>,
 }
 
 /// The rounding steps offered for prorated fees.
@@ -60,6 +62,7 @@ pub async fn show(
         language: settings.language.code().to_owned(),
         currency: settings.currency,
         rounding_step: settings.rounding_step.to_string(),
+        teachers_take_payments: super::checked(settings.teachers_take_payments),
     };
     let (phone_url, qr_svg) = phone_address(&state);
     render(SettingsPage {
@@ -123,6 +126,7 @@ pub async fn save(
     settings.currency = currency;
     settings.language = language;
     settings.rounding_step = rounding_step;
+    settings.teachers_take_payments = super::ticked(&form.teachers_take_payments);
     store::settings::save(&state.db, &settings).await?;
     audit::record(
         &state.db,
@@ -142,6 +146,16 @@ pub(super) fn phone_address(state: &AppState) -> (Option<String>, String) {
         return (None, String::new());
     };
     let url = format!("http://{ip}:{}", state.port);
+    let svg = super::qr_svg(&url);
+    (Some(url), svg)
+}
+
+/// The login page's address on the local network and a QR code of it, for the login slips.
+pub(super) fn login_address(state: &AppState) -> (Option<String>, String) {
+    let Some(ip) = lan_ip() else {
+        return (None, String::new());
+    };
+    let url = format!("http://{ip}:{}/login", state.port);
     let svg = super::qr_svg(&url);
     (Some(url), svg)
 }
@@ -206,9 +220,9 @@ pub async fn change_password(
     Form(form): Form<PasswordForm>,
 ) -> AppResult<Response> {
     let lang = user.language;
-    let stored = store::users::password_hash(&state.db, user.id).await?;
+    let (stored, starter) = store::users::stored_password(&state.db, user.id).await?;
     let mut errors = vec![];
-    if !auth::verify_password_async(form.current, stored).await {
+    if !auth::password_ok(form.current, stored, starter).await {
         errors.push(i18n::get(lang, "account.err_current").to_owned());
     }
     if let Some(problem) = password_problem(lang, &form.password, &form.password2) {

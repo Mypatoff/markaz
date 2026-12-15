@@ -112,6 +112,7 @@ pub async fn setup_submit(
         language,
         currency: "so'm".to_owned(),
         rounding_step: 1000,
+        teachers_take_payments: true,
     };
     store::settings::create(&mut *tx, &settings).await?;
     let owner = NewUser {
@@ -121,6 +122,8 @@ pub async fn setup_submit(
         role: Role::Owner,
         language,
         teacher_id: None,
+        student_id: None,
+        starter_password: None,
     };
     let owner_id = store::users::create(&mut *tx, &owner, now).await?;
     store::users::create_session(&mut *tx, &token_hash, owner_id, now).await?;
@@ -189,8 +192,12 @@ pub async fn login_submit(
     let row = store::users::find_for_login(&state.db, &login).await?;
     let user = match row {
         Some(row) => {
-            let password_ok =
-                auth::verify_password_async(form.password, row.password_hash.clone()).await;
+            let password_ok = auth::password_ok(
+                form.password,
+                row.password_hash.clone(),
+                row.starter_password.clone(),
+            )
+            .await;
             (password_ok && row.active).then_some(row)
         }
         None => {

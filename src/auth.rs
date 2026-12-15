@@ -1,6 +1,7 @@
 //! Passwords, login sessions, the wrong-password guard, and the extractors that let a handler
 //! say who may call it: `CurrentUser` (anyone logged in), `RequireOwner`, `RequireStaff`
-//! (owner or reception) and `RequireTeacher`.
+//! (owner or reception), `RequireTeacher` and `RequireStudent`. A handler that takes a bare
+//! `CurrentUser` must itself decide what each role may see (a student must never reach the desk).
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -33,6 +34,8 @@ pub enum Role {
     Owner,
     Reception,
     Teacher,
+    /// A student, or their parent, looking at the student's own page (`/me`).
+    Student,
 }
 
 impl Role {
@@ -42,6 +45,7 @@ impl Role {
             Role::Owner => "role.owner",
             Role::Reception => "role.reception",
             Role::Teacher => "role.teacher",
+            Role::Student => "role.student",
         }
     }
 
@@ -49,6 +53,7 @@ impl Role {
     pub fn home(self) -> &'static str {
         match self {
             Role::Teacher => "/t",
+            Role::Student => "/me",
             Role::Owner | Role::Reception => "/dashboard",
         }
     }
@@ -84,6 +89,29 @@ pub async fn verify_password_async(password: String, stored_hash: String) -> boo
     tokio::task::spawn_blocking(move || verify_password(&password, &stored_hash))
         .await
         .unwrap_or(false)
+}
+
+/// The password check at login and for "current password". A made-up password (kept readable,
+/// see `store::users::set_made_up_password`) is compared as text; one the person picked is
+/// checked against its argon2 hash. Both take about as long, so timing tells nothing.
+pub async fn password_ok(password: String, stored_hash: String, starter: Option<String>) -> bool {
+    match starter {
+        Some(starter) => {
+            let same = same_text(&password, &starter);
+            waste_time_like_a_password_check(password).await;
+            same
+        }
+        None => verify_password_async(password, stored_hash).await,
+    }
+}
+
+/// Compares without stopping at the first different letter.
+fn same_text(a: &str, b: &str) -> bool {
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+            == 0
 }
 
 /// Checked when the login name does not exist, so a wrong name takes as long as a wrong
@@ -190,6 +218,8 @@ pub struct CurrentUser {
     pub language: Lang,
     /// For a teacher's login: which teacher it is.
     pub teacher_id: Option<i64>,
+    /// For a student's login: which student it is.
+    pub student_id: Option<i64>,
     /// Hash of this request's session token, so logging out can end exactly this session.
     pub token_hash: String,
 }
@@ -227,6 +257,9 @@ pub struct RequireStaff(pub CurrentUser);
 
 /// Only teachers (the phone pages under `/t`).
 pub struct RequireTeacher(pub CurrentUser);
+
+/// Only a student's login (the page under `/me`), with the student's id.
+pub struct RequireStudent(pub CurrentUser, pub i64);
 
 async fn require(
     parts: &mut Parts,
@@ -268,6 +301,17 @@ impl FromRequestParts<AppState> for RequireTeacher {
     }
 }
 
+impl FromRequestParts<AppState> for RequireStudent {
+    type Rejection = Response;
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Response> {
+        let user = require(parts, state, &[Role::Student]).await?;
+        match user.student_id {
+            Some(id) => Ok(RequireStudent(user, id)),
+            None => Err(forbidden(state, &user).await),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -289,6 +333,19 @@ mod tests {
         assert_eq!(token1.len(), 64);
         assert_eq!(hash_token(&token1), hash1);
         assert_ne!(token1, hash1);
+    }
+
+    #[tokio::test]
+    async fn made_up_passwords_are_compared_as_text() {
+        let starter = Some("kitob-123456".to_owned());
+        assert!(password_ok("kitob-123456".into(), String::new(), starter.clone()).await);
+        assert!(!password_ok("kitob-123457".into(), String::new(), starter.clone()).await);
+        assert!(!password_ok("kitob-12345".into(), String::new(), starter).await);
+        // Without a made-up one, the hash decides; an empty hash never matches.
+        let hash = hash_password("secret1").unwrap();
+        assert!(password_ok("secret1".into(), hash.clone(), None).await);
+        assert!(!password_ok("secret2".into(), hash, None).await);
+        assert!(!password_ok(String::new(), String::new(), None).await);
     }
 
     #[test]

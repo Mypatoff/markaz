@@ -128,6 +128,18 @@ pub async fn for_student(db: &SqlitePool, student_id: i64) -> sqlx::Result<Vec<P
     .await
 }
 
+/// What one person took on `day` (cancelled payments do not count).
+pub async fn taken_by_on(db: &SqlitePool, user_id: i64, day: Date) -> sqlx::Result<i64> {
+    sqlx::query_scalar(
+        "SELECT COALESCE(SUM(amount), 0) FROM payments
+         WHERE taken_by = ? AND paid_on = ? AND cancelled_at IS NULL",
+    )
+    .bind(user_id)
+    .bind(day)
+    .fetch_one(db)
+    .await
+}
+
 /// The payments taken on `day`, in the order they were taken.
 pub async fn on_day(db: &SqlitePool, day: Date) -> sqlx::Result<Vec<Payment>> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(

@@ -74,6 +74,23 @@ impl Group {
     pub fn has_lesson_on(&self, date: Date) -> bool {
         self.is_active() && self.slot().is_some_and(|s| s.meets_on(date))
     }
+
+    /// The group as the group form would save it (to check clashes before a change).
+    pub fn input(&self) -> Option<GroupInput> {
+        Some(GroupInput {
+            name: self.name.clone(),
+            course_id: self.course_id,
+            teacher_id: self.teacher_id,
+            room_id: self.room_id,
+            monthly_price: self.monthly_price,
+            weekdays: Weekdays::from_bits(self.weekdays)?,
+            start_minute: self.start_minute,
+            length_minutes: self.length_minutes,
+            start_date: self.start_date,
+            end_date: self.end_date,
+            status: self.status,
+        })
+    }
 }
 
 /// What the group form saves.
@@ -194,6 +211,16 @@ pub async fn update(db: &SqlitePool, id: i64, g: &GroupInput) -> sqlx::Result<()
     .bind(id)
     .execute(db)
     .await?;
+    Ok(())
+}
+
+/// Gives the group another teacher (check `clashes` first).
+pub async fn set_teacher(db: &SqlitePool, id: i64, teacher_id: i64) -> sqlx::Result<()> {
+    sqlx::query("UPDATE study_groups SET teacher_id = ? WHERE id = ?")
+        .bind(teacher_id)
+        .bind(id)
+        .execute(db)
+        .await?;
     Ok(())
 }
 
