@@ -12,6 +12,7 @@ use time::Date;
 
 use crate::schedule::{Weekdays, month_bounds};
 use crate::store::enrollments::DiscountKind;
+use crate::store::teachers::PayKind;
 
 /// The monthly price after the discount. Never below zero.
 pub fn discounted_price(price: i64, kind: DiscountKind, value: i64) -> i64 {
@@ -105,6 +106,15 @@ pub fn months_unpaid(charges: &[ChargeLine], paid: i64) -> i64 {
         }
     }
     unpaid
+}
+
+/// A teacher's pay for a month: `percent`% of what their groups paid that month (never below 0,
+/// refunds can make a month negative), or `per_lesson` x the lessons they held.
+pub fn teacher_pay(kind: PayKind, value: i64, collected: i64, lessons_held: i64) -> i64 {
+    match kind {
+        PayKind::Percent => collected.max(0) * value.clamp(0, 100) / 100,
+        PayKind::PerLesson => lessons_held * value.max(0),
+    }
 }
 
 #[cfg(test)]
@@ -243,6 +253,19 @@ mod tests {
         p.group_start = date!(2026 - 09 - 01);
         p.group_end = Some(date!(2026 - 12 - 04));
         assert_eq!(lesson_share(&p, DEC), (2, 13));
+    }
+
+    #[test]
+    fn teacher_pay_by_percent_or_by_lesson() {
+        assert_eq!(teacher_pay(PayKind::Percent, 40, 2_000_000, 12), 800_000);
+        assert_eq!(teacher_pay(PayKind::Percent, 40, 0, 12), 0);
+        assert_eq!(teacher_pay(PayKind::Percent, 40, -300_000, 0), 0);
+        assert_eq!(teacher_pay(PayKind::Percent, 33, 1_000_001, 0), 330_000);
+        assert_eq!(
+            teacher_pay(PayKind::PerLesson, 50_000, 2_000_000, 12),
+            600_000
+        );
+        assert_eq!(teacher_pay(PayKind::PerLesson, 50_000, 0, 0), 0);
     }
 
     #[test]

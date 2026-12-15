@@ -126,12 +126,32 @@ All amounts are whole so'm (`i64`), never fractions. The rules are in `src/billi
 - The student card shows the debt (or credit), each group's balance, and every charge and payment in
   date order with the balance after it. The student list shows each student's debt.
 
-## 6. Reports (phase 5)
+## 6. Dashboard, reports and Excel (phase 5)
 
-Owner only: dashboard (today's lessons, today's cash, total debt, active / new / left students),
-income by month, course, group and teacher, attendance %, students joined and left, teacher pay
-(percent of collected payments of their groups, or fixed sum per lesson held). Excel (.xlsx) export of
-students, debtors, payments and reports; import of students from Excel with a preview.
+- **Start page** (owner and reception): today's lessons (how many marked), today's cash, the total owed
+  and the biggest debtors (tap to call), students in groups today with this month's new and left. The
+  owner also sees this month's income.
+- **Reports** (owner only), for one month (arrows or a month picker):
+  - **Income**: what was paid (cancelled payments left out, refunds taken off) in total, by method, by
+    course, teacher and group, what was charged for the month, and a 12-month chart (one bar per month,
+    with a hover title, values on the picked month and the highest month, and the same numbers as a table).
+  - **Teacher pay**: per teacher, by their pay rule: percent x what their groups paid that month (never
+    below 0), or a sum x the lessons held (not cancelled, with marks). A group counts for the teacher
+    it has now.
+  - **Attendance**: per group, lessons held and not held, absences, and the share of marks where the
+    student came (present or late).
+  - **Students**: students in groups at the end of the month; new students (their first group started
+    that month); students who left the centre (their last group ended that month); and every joining and
+    leaving of a group.
+- **Excel** (owner only): the month's four reports in one workbook; every student with groups and debt;
+  the debtors; every payment of a month.
+- **Import students from Excel** (owner): a template to fill (full name, phone, parent's name, parent's
+  phone, group, first day; the first row is the headers), an upload, then a preview where each row is OK or
+  shows its problems (no name, a bad phone number, a group that is not an active group's name, a date
+  that is not a date or is outside the group's dates, the same name and phone as a student already there
+  or as an earlier row). Nothing is saved until the owner confirms; the good rows are checked again
+  then. Students with a group are put into it from their first day (today if empty). At most 2000 rows
+  and 5 MB per file.
 
 ## 7. Program (phase 6)
 

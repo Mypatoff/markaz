@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("report.tab_pay") }} &middot; {{ m.label }}{% endblock %}
+{% block content %}
+{% include "reports/head.html" %}
+<div class="stat-row">
+  <div class="stat main"><span>{{ p.t("report.pay_total") }}</span><strong>{{ p.money(total) }}</strong></div>
+</div>
+<section class="card">
+  {% if rows.is_empty() %}<p class="muted">{{ p.t("teacher.none") }}</p>{% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{ p.t("group.teacher") }}</th><th>{{ p.t("teacher.pay") }}</th><th class="num">{{ p.t("report.collected") }}</th><th class="num">{{ p.t("report.lessons_held") }}</th><th class="num">{{ p.t("report.pay") }}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr><td>{{ r.name }}</td><td>{{ r.rule }}</td><td class="num">{{ p.money(r.collected) }}</td><td class="num">{{ r.lessons }}</td><td class="num"><strong>{{ p.money(r.pay) }}</strong></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  <p class="muted small">{{ p.t("report.pay_hint") }}</p>
+</section>
+{% endblock %}

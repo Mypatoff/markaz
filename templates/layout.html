@@ -23,6 +23,7 @@
       <a href="/groups"{% if p.active == "groups" %} aria-current="page"{% endif %}>{{ p.t("nav.groups") }}</a>
       <a href="/timetable"{% if p.active == "timetable" %} aria-current="page"{% endif %}>{{ p.t("nav.timetable") }}</a>
       {% if p.is_owner() %}
+      <a href="/reports"{% if p.active == "reports" %} aria-current="page"{% endif %}>{{ p.t("nav.reports") }}</a>
       <a href="/settings"{% if p.active == "settings" %} aria-current="page"{% endif %}>{{ p.t("nav.settings") }}</a>
       {% endif %}
     </nav>

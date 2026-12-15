@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("import.title") }}{% endblock %}
+{% block content %}
+<h1>{{ p.t("import.done") }}</h1>
+<div class="stat-row">
+  <div class="stat main"><span>{{ p.t("import.added") }}</span><strong>{{ added }}</strong></div>
+  <div class="stat"><span>{{ p.t("import.enrolled") }}</span><strong>{{ enrolled }}</strong></div>
+</div>
+{% if !skipped.is_empty() %}
+<section class="card">
+  <h2>{{ p.t("import.skipped") }}</h2>
+  <table class="table"><tbody>{% for r in skipped %}<tr><td>{{ r.line }}</td><td>{{ r.full_name }}</td><td>{% for x in r.problems %}<div class="problem">{{ x }}</div>{% endfor %}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+<p><a class="button primary" href="/students">{{ p.t("nav.students") }}</a></p>
+{% endblock %}

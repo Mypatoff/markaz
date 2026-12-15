@@ -1,0 +1,15 @@
+<div class="page-head">
+  <h1>{{ p.t("nav.reports") }}: {{ m.label }}</h1>
+  <div class="buttons">
+    <a class="button" href="?month={{ m.prev }}" title="{{ p.t("report.prev_month") }}">&larr;</a>
+    <form method="get" class="filters"><input type="month" name="month" value="{{ m.iso }}" aria-label="{{ p.t("report.month") }}"><button type="submit">{{ p.t("common.show") }}</button></form>
+    <a class="button" href="?month={{ m.next }}" title="{{ p.t("report.next_month") }}">&rarr;</a>
+    <a class="button" href="/reports/export.xlsx?month={{ m.iso }}">Excel</a>
+  </div>
+</div>
+<nav class="tabs">
+  <a href="/reports?month={{ m.iso }}"{% if tab == "income" %} aria-current="page"{% endif %}>{{ p.t("report.tab_income") }}</a>
+  <a href="/reports/pay?month={{ m.iso }}"{% if tab == "pay" %} aria-current="page"{% endif %}>{{ p.t("report.tab_pay") }}</a>
+  <a href="/reports/attendance?month={{ m.iso }}"{% if tab == "attendance" %} aria-current="page"{% endif %}>{{ p.t("nav.attendance") }}</a>
+  <a href="/reports/students?month={{ m.iso }}"{% if tab == "students" %} aria-current="page"{% endif %}>{{ p.t("nav.students") }}</a>
+</nav>

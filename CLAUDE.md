@@ -39,6 +39,8 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - `cargo run` serves on http://127.0.0.1:8090 (all interfaces, port `MARKAZ_PORT`), data in
   `~/.local/share/markaz` (`MARKAZ_DATA_DIR`), opens the browser unless `MARKAZ_NO_BROWSER=1`.
 - Windows builds come from GitHub Actions (`.github/workflows/ci.yml`); this machine has no Windows target.
+- Inline `style="..."` attributes are blocked by the Content-Security-Policy; size things with CSS
+  classes or SVG attributes (the income chart is an SVG drawn in `templates/reports/income.html`).
 - The in-memory test database cannot be backed up with `VACUUM INTO` (it copies into memory); backup
   tests use a real file in a temp folder.
 
@@ -47,6 +49,6 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - [x] Phase 2: courses, rooms, teachers, users, groups + conflict check, students, enrolment, timetable, daily backup
 - [x] Phase 3: attendance, days off, teacher phone pages, LAN address + QR
 - [x] Phase 4: charges + proration, payments + receipt, cancel/refund/adjustment, debtors, cash today
-- [ ] Phase 5: dashboard, reports, teacher pay, Excel export/import
+- [x] Phase 5: dashboard, reports, teacher pay, Excel export/import
 - [ ] Phase 6: window + tray, single instance, backups page, password reset, updater, installer, release
 - [ ] Phase 7: Telegram bot

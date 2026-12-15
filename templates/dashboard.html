@@ -1,8 +1,69 @@
 {% extends "layout.html" %}
 {% block title %}{{ p.t("nav.dashboard") }}{% endblock %}
 {% block content %}
-<section class="card">
+<div class="page-head">
   <h1>{{ p.t_with("dashboard.welcome", "name", p.user_name()) }}</h1>
-  <p class="muted">{{ p.t("dashboard.next") }}</p>
+  <p class="muted day-title">{{ p.weekday(p.today) }}, {{ p.date(p.today) }}</p>
+</div>
+{% if first_steps %}
+<section class="card">
+  <h2>{{ p.t("dashboard.first_steps") }}</h2>
+  <ol class="steps">
+    <li>{% if p.is_owner() %}<a href="/settings/courses">{{ p.t("dashboard.step_setup") }}</a>{% else %}{{ p.t("dashboard.step_setup") }}{% endif %}</li>
+    <li>{% if p.is_owner() %}<a href="/groups/new">{{ p.t("dashboard.step_groups") }}</a>{% else %}{{ p.t("dashboard.step_groups") }}{% endif %}</li>
+    <li><a href="/students/new">{{ p.t("dashboard.step_students") }}</a></li>
+  </ol>
 </section>
+{% endif %}
+<div class="stat-row">
+  <a class="stat link" href="/attendance"><span>{{ p.t("dashboard.lessons_today") }}</span><strong>{{ lessons_marked() }} / {{ lessons.len() }}</strong><small>{{ p.t("dashboard.marked") }}</small></a>
+  <a class="stat link" href="/money"><span>{{ p.t("dashboard.cash_today") }}</span><strong>{{ p.money(cash_today) }}</strong><small>{{ payments_today }} {{ p.t("dashboard.payments") }}</small></a>
+  <a class="stat link{% if debt_total > 0 %} debt{% endif %}" href="/money/debtors"><span>{{ p.t("money.total_debt") }}</span><strong>{{ p.money(debt_total) }}</strong><small>{{ debtors_count }} {{ p.t("dashboard.students_owe") }}</small></a>
+  <a class="stat link" href="/students"><span>{{ p.t("dashboard.active_students") }}</span><strong>{{ active_students }}</strong><small>+{{ new_this_month }} / &minus;{{ left_this_month }} {{ p.t("dashboard.this_month") }}</small></a>
+  {% if income_this_month.is_some() %}
+  <a class="stat link" href="/reports"><span>{{ p.t("dashboard.income_month") }}</span><strong>{{ p.money(income()) }}</strong><small>{{ p.t("nav.reports") }}</small></a>
+  {% endif %}
+</div>
+<div class="two-cards">
+  <section class="card">
+    <div class="card-head"><h2>{{ p.t("dashboard.lessons_today") }}</h2><a href="/attendance">{{ p.t("nav.attendance") }} &rarr;</a></div>
+    {% if lessons.is_empty() %}
+    <p class="muted">{{ p.t("attendance.no_lessons") }}</p>
+    {% else %}
+    <div class="lesson-list">
+      {% for l in lessons %}
+      <a class="lesson-row" href="{{ l.url() }}">
+        <span class="time">{{ p.time_range(l.start_minute, l.length_minutes) }}</span>
+        <span class="what"><strong>{{ l.group.name }}</strong><small>{{ l.group.teacher_name }} &middot; {{ l.group.room_name }}</small></span>
+        <span class="state">
+          {% if l.cancelled %}<span class="badge cancelled">{{ p.t("attendance.cancelled") }}</span>
+          {% else if l.is_marked() %}<span class="badge ok">&check; {{ l.came }}/{{ l.students }}</span>
+          {% else %}<span class="badge todo">{{ p.t("attendance.not_marked") }}</span>{% endif %}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ p.t("money.tab_debtors") }}</h2><a href="/money/debtors">{{ p.t("dashboard.all") }} &rarr;</a></div>
+    {% if top_debtors.is_empty() %}
+    <p class="muted">{{ p.t("money.no_debtors") }}</p>
+    {% else %}
+    <table class="table">
+      <tbody>
+        {% for d in top_debtors %}
+        <tr>
+          <td>
+            <a href="/students/{{ d.student_id }}">{{ d.name }}</a><br>
+            <small class="muted">{{ d.groups }}{% if !d.parent_phone.is_empty() %} &middot; <a href="tel:{{ d.parent_phone }}">{{ d.parent_phone }}</a>{% endif %}</small>
+          </td>
+          <td class="num debt">{{ p.money(d.debt) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

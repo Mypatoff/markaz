@@ -4,9 +4,12 @@
 mod attendance;
 mod centre;
 mod dashboard;
+mod excel;
 mod groups;
+mod import;
 mod login;
 mod money;
+mod reports;
 mod settings;
 mod students;
 
@@ -18,12 +21,14 @@ mod phase2_tests;
 mod phase3_tests;
 #[cfg(test)]
 mod phase4_tests;
+#[cfg(test)]
+mod phase5_tests;
 
 use std::borrow::Borrow;
 
 use askama::Template;
 use axum::Router;
-use axum::extract::{Form, Path, Request, State};
+use axum::extract::{DefaultBodyLimit, Form, Path, Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{Next, from_fn};
 use axum::response::{Html, IntoResponse, Redirect, Response};
@@ -142,6 +147,22 @@ pub fn app(state: AppState) -> Router {
         .route("/payments/{id}/receipt", get(money::receipt))
         .route("/payments/{id}/cancel", post(money::cancel))
         .route("/enrollments/{id}/adjust", post(money::adjust))
+        .route("/reports", get(reports::income))
+        .route("/reports/attendance", get(reports::attendance))
+        .route("/reports/students", get(reports::students))
+        .route("/reports/pay", get(reports::pay))
+        .route("/reports/export.xlsx", get(reports::export))
+        .route("/export/students.xlsx", get(excel::students))
+        .route("/export/debtors.xlsx", get(excel::debtors))
+        .route("/export/payments.xlsx", get(excel::payments))
+        .route(
+            "/students/import",
+            get(import::form)
+                .post(import::upload)
+                .layer(DefaultBodyLimit::max(import::MAX_FILE_BYTES)),
+        )
+        .route("/students/import/template.xlsx", get(import::template))
+        .route("/students/import/confirm", post(import::confirm))
         .route("/static/{*path}", get(static_file))
         .fallback(not_found)
         .layer(from_fn(check_origin))

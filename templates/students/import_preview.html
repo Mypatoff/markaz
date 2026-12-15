@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("import.title") }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/students/import">{{ p.t("import.title") }}</a></p>
+<h1>{{ p.t("import.preview") }}</h1>
+<div class="stat-row">
+  <div class="stat main"><span>{{ p.t("import.good") }}</span><strong>{{ good }}</strong></div>
+  <div class="stat{% if bad > 0 %} debt{% endif %}"><span>{{ p.t("import.bad") }}</span><strong>{{ bad }}</strong></div>
+</div>
+<section class="card">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{ p.t("import.line") }}</th><th>{{ p.t("field.full_name") }}</th><th>{{ p.t("field.phone") }}</th><th>{{ p.t("student.parent_phone") }}</th><th>{{ p.t("group.name") }}</th><th>{{ p.t("student.first_day") }}</th><th></th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr{% if !r.problems.is_empty() %} class="bad-row"{% endif %}>
+        <td>{{ r.line }}</td><td>{{ r.full_name }}</td><td>{{ r.phone }}</td><td>{{ r.parent_phone }}</td><td>{{ r.group }}</td><td>{{ r.first_day }}</td>
+        <td>{% if r.problems.is_empty() %}<span class="badge ok">OK</span>{% else %}{% for x in r.problems %}<div class="problem">{{ x }}</div>{% endfor %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% if good > 0 %}
+<form method="post" action="/students/import/confirm" class="buttons">
+  <input type="hidden" name="data" value="{{ data }}">
+  <button type="submit" class="primary">{{ p.t_with("import.add_n", "n", good.to_string().as_str()) }}</button>
+  <a class="button" href="/students/import">{{ p.t("common.back") }}</a>
+</form>
+{% if bad > 0 %}<p class="muted small">{{ p.t("import.bad_hint") }}</p>{% endif %}
+{% else %}
+<p><a class="button" href="/students/import">{{ p.t("common.back") }}</a></p>
+{% endif %}
+{% endblock %}

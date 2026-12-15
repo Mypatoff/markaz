@@ -3,7 +3,13 @@
 {% block content %}
 <div class="page-head">
   <h1>{{ p.t("nav.students") }}</h1>
-  <a class="button primary" href="/students/new">{{ p.t("student.add") }}</a>
+  <div class="buttons">
+    {% if p.is_owner() %}
+    <a class="button" href="/students/import">{{ p.t("import.title") }}</a>
+    <a class="button" href="/export/students.xlsx">Excel</a>
+    {% endif %}
+    <a class="button primary" href="/students/new">{{ p.t("student.add") }}</a>
+  </div>
 </div>
 <form method="get" action="/students" class="search">
   <input type="search" name="q" value="{{ q }}" placeholder="{{ p.t("student.search_hint") }}" aria-label="{{ p.t("common.search") }}" autofocus>

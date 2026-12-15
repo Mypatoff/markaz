@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("report.tab_income") }} &middot; {{ m.label }}{% endblock %}
+{% block content %}
+{% include "reports/head.html" %}
+<div class="stat-row">
+  <div class="stat main"><span>{{ p.t("report.income") }}</span><strong>{{ p.money(total) }}</strong></div>
+  <div class="stat"><span>{{ p.t("report.charged") }}</span><strong>{{ p.money(charged) }}</strong></div>
+  {% for x in by_method %}
+  <div class="stat"><span>{{ x.label }} ({{ x.payments }})</span><strong>{{ p.money(x.amount) }}</strong></div>
+  {% endfor %}
+</div>
+<section class="card">
+  <h2>{{ p.t("report.last_12_months") }}</h2>
+  <div class="chart-wrap">
+    <svg class="chart" viewBox="0 0 {{ chart_width }} {{ chart_height }}" width="{{ chart_width }}" height="{{ chart_height }}" role="img" aria-label="{{ p.t("report.last_12_months") }}">
+      <line class="baseline" x1="0" y1="{{ baseline }}" x2="{{ chart_width }}" y2="{{ baseline }}"></line>
+      {% for b in bars %}
+      <a href="/reports?month={{ b.month }}">
+        <g class="bar-col{% if b.selected %} selected{% endif %}">
+          <title>{{ b.title }}</title>
+          <rect class="hit" x="{{ b.x_center - 26 }}" y="0" width="52" height="{{ chart_height }}"></rect>
+          <path class="bar" d="{{ b.path }}"></path>
+          {% if b.show_value %}<text class="value" x="{{ b.x_center }}" y="{{ b.top - 6 }}" text-anchor="middle">{{ p.amount(b.amount) }}</text>{% endif %}
+          <text class="label" x="{{ b.x_center }}" y="{{ baseline + 20 }}" text-anchor="middle">{{ b.label }}</text>
+        </g>
+      </a>
+      {% endfor %}
+    </svg>
+  </div>
+  <details class="table-view">
+    <summary>{{ p.t("report.as_table") }}</summary>
+    <table class="table">
+      <thead><tr><th>{{ p.t("report.month") }}</th><th class="num">{{ p.t("report.income") }}</th></tr></thead>
+      <tbody>{% for b in bars %}<tr><td>{{ b.title.split(':').next().unwrap_or_default() }}</td><td class="num">{{ p.money(b.amount) }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </details>
+</section>
+<div class="two-cards">
+  <section class="card">
+    <h2>{{ p.t("report.by_course") }}</h2>
+    {% if by_course.is_empty() %}<p class="muted">{{ p.t("money.no_payments") }}</p>{% else %}
+    <table class="table"><tbody>{% for x in by_course %}<tr><td>{{ x.name }}</td><td class="num">{{ p.money(x.amount) }}</td></tr>{% endfor %}</tbody></table>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>{{ p.t("report.by_teacher") }}</h2>
+    {% if by_teacher.is_empty() %}<p class="muted">{{ p.t("money.no_payments") }}</p>{% else %}
+    <table class="table"><tbody>{% for x in by_teacher %}<tr><td>{{ x.name }}</td><td class="num">{{ p.money(x.amount) }}</td></tr>{% endfor %}</tbody></table>
+    {% endif %}
+  </section>
+</div>
+<section class="card">
+  <h2>{{ p.t("report.by_group") }}</h2>
+  {% if by_group.is_empty() %}<p class="muted">{{ p.t("money.no_payments") }}</p>{% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{ p.t("group.name") }}</th><th>{{ p.t("group.course") }}</th><th>{{ p.t("group.teacher") }}</th><th class="num">{{ p.t("report.payments") }}</th><th class="num">{{ p.t("report.income") }}</th></tr></thead>
+    <tbody>{% for g in by_group %}<tr><td><a href="/groups/{{ g.group_id }}">{{ g.group_name }}</a></td><td>{{ g.course_name }}</td><td>{{ g.teacher_name }}</td><td class="num">{{ g.payments }}</td><td class="num">{{ p.money(g.amount) }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+  <p class="muted small"><a href="/export/payments.xlsx?month={{ m.iso }}">{{ p.t("report.payments_excel") }}</a></p>
+</section>
+{% endblock %}

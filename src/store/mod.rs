@@ -7,6 +7,7 @@ pub mod enrollments;
 pub mod groups;
 pub mod lessons;
 pub mod payments;
+pub mod reports;
 pub mod rooms;
 pub mod settings;
 pub mod students;

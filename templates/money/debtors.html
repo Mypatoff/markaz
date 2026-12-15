@@ -13,6 +13,7 @@
       {% for t in teachers %}<option value="{{ t.value }}"{% if t.selected %} selected{% endif %}>{{ t.label }}</option>{% endfor %}
     </select>
     <button type="submit">{{ p.t("common.show") }}</button>
+    {% if p.is_owner() %}<a class="button" href="/export/debtors.xlsx">Excel</a>{% endif %}
   </form>
 </div>
 {% include "money/tabs.html" %}

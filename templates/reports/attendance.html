@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("nav.attendance") }} &middot; {{ m.label }}{% endblock %}
+{% block content %}
+{% include "reports/head.html" %}
+<div class="stat-row">
+  <div class="stat main"><span>{{ p.t("report.came_share") }}</span><strong>{{ percent() }}%</strong></div>
+  <div class="stat"><span>{{ p.t("report.lessons_held") }}</span><strong>{{ held }}</strong></div>
+  <div class="stat"><span>{{ p.t("report.marks") }}</span><strong>{{ marks }}</strong></div>
+</div>
+<section class="card">
+  {% if rows.is_empty() %}<p class="muted">{{ p.t("group.none") }}</p>{% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{ p.t("group.name") }}</th><th>{{ p.t("group.teacher") }}</th><th class="num">{{ p.t("report.lessons_held") }}</th><th class="num">{{ p.t("attendance.cancelled") }}</th><th class="num">{{ p.t("mark.absent") }}</th><th class="num">{{ p.t("report.came_share") }}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="/groups/{{ r.group_id }}/attendance?month={{ m.iso }}">{{ r.group_name }}</a></td>
+        <td>{{ r.teacher_name }}</td>
+        <td class="num">{{ r.held }}</td>
+        <td class="num">{{ r.cancelled }}</td>
+        <td class="num">{{ r.absent }}</td>
+        <td class="num">{% if r.marks > 0 %}{{ r.percent() }}%{% else %}&mdash;{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

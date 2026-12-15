@@ -450,3 +450,32 @@ h3.sub { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
 .menu a { padding: 0.4rem 0.6rem; }
 .lang.big { display: inline-flex; }
 .lang.big button { padding: 0.55rem 1rem; font-size: 0.95rem; }
+
+/* ---------- phase 5: dashboard, reports, import ---------- */
+.stat small { color: var(--muted); font-size: 0.8rem; }
+a.stat.link { color: var(--text); text-decoration: none; }
+a.stat.link:hover { border-color: var(--accent); }
+a.stat.link.debt strong { color: var(--absent); }
+.two-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+.two-cards .card { margin-bottom: 0; }
+.two-cards + .card, .two-cards + p { margin-top: 1.25rem; }
+.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+
+/* The 12-month income chart: one series, so no legend; values on the picked and the top month. */
+.chart-wrap { overflow-x: auto; }
+.chart { display: block; max-width: 100%; height: auto; font-family: inherit; }
+.chart .baseline { stroke: var(--line); stroke-width: 1; }
+.chart .bar { fill: #257de0; }
+.chart .bar-col:hover .bar, .chart .bar-col.selected .bar { fill: #1c64b8; }
+.chart .hit { fill: transparent; }
+.chart .bar-col:hover .hit { fill: rgba(37, 125, 224, 0.06); }
+.chart .value { font-size: 11px; font-weight: 650; fill: var(--text); }
+.chart .label { font-size: 11px; fill: var(--muted); }
+.chart .bar-col.selected .label { fill: var(--text); font-weight: 650; }
+.table-view { margin-top: 0.75rem; }
+.table-view summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+
+.table tr.bad-row td { background: #fff8f7; }
+.problem { color: var(--absent); font-size: 0.85rem; }
+input[type="file"] { padding: 0.5rem; }
+input[type="month"] { width: auto; }

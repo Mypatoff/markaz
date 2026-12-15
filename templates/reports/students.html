@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("nav.students") }} &middot; {{ m.label }}{% endblock %}
+{% block content %}
+{% include "reports/head.html" %}
+<div class="stat-row">
+  <div class="stat main"><span>{{ p.t("report.active_end") }}</span><strong>{{ active }}</strong></div>
+  <div class="stat"><span>{{ p.t("report.new_students") }}</span><strong>+{{ new_students }}</strong></div>
+  <div class="stat"><span>{{ p.t("report.left_students") }}</span><strong>&minus;{{ left_students }}</strong></div>
+</div>
+<div class="two-cards">
+  <section class="card">
+    <h2>{{ p.t("report.joined") }} ({{ joined.len() }})</h2>
+    {% if joined.is_empty() %}<p class="muted">&mdash;</p>{% else %}
+    <table class="table"><tbody>{% for e in joined %}<tr><td>{{ p.date(e.joined_on) }}</td><td><a href="/students/{{ e.student_id }}">{{ e.student_name }}</a></td><td>{{ e.group_name }}</td></tr>{% endfor %}</tbody></table>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>{{ p.t("report.left") }} ({{ left.len() }})</h2>
+    {% if left.is_empty() %}<p class="muted">&mdash;</p>{% else %}
+    <table class="table"><tbody>{% for e in left %}<tr><td>{{ p.date_or_empty(e.left_on) }}</td><td><a href="/students/{{ e.student_id }}">{{ e.student_name }}</a></td><td>{{ e.group_name }}</td></tr>{% endfor %}</tbody></table>
+    {% endif %}
+  </section>
+</div>
+<p class="muted small">{{ p.t("report.students_hint") }}</p>
+{% endblock %}

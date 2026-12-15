@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("import.title") }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/students">{{ p.t("nav.students") }}</a></p>
+<h1>{{ p.t("import.title") }}</h1>
+<section class="card narrow-left">
+  {% if let Some(key) = error %}<div class="alert error" role="alert">{{ p.t(key) }}</div>{% endif %}
+  <ol class="steps">
+    <li><a href="/students/import/template.xlsx">{{ p.t("import.step_template") }}</a></li>
+    <li>{{ p.t("import.step_fill") }}</li>
+    <li>{{ p.t("import.step_upload") }}</li>
+  </ol>
+  <form method="post" action="/students/import" enctype="multipart/form-data" class="form">
+    <label>{{ p.t("import.file") }}
+      <input type="file" name="file" accept=".xlsx,.xls,.ods" required>
+    </label>
+    <div><button type="submit" class="primary">{{ p.t("import.check") }}</button></div>
+  </form>
+  <p class="muted small">{{ p.t("import.hint") }}</p>
+</section>
+{% endblock %}
