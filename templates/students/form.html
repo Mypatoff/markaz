@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% block title %}{% if id.is_some() %}{{ p.t("student.edit") }}{% else %}{{ p.t("student.add") }}{% endif %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/students">{{ p.t("nav.students") }}</a></p>
+<h1>{% if id.is_some() %}{{ p.t("student.edit") }}{% else %}{{ p.t("student.add") }}{% endif %}</h1>
+<section class="card narrow-left">
+  {% include "errors.html" %}
+  <form method="post" action="{% if let Some(id) = id %}/students/{{ id }}/edit{% else %}/students/new{% endif %}" class="form">
+    <label>{{ p.t("field.full_name") }}
+      <input name="full_name" value="{{ form.full_name }}" required maxlength="100" autofocus>
+    </label>
+    <label>{{ p.t("field.phone") }}
+      <input name="phone" value="{{ form.phone }}" type="tel" inputmode="tel" placeholder="+998 90 123 45 67">
+    </label>
+    <label>{{ p.t("student.parent_name") }}
+      <input name="parent_name" value="{{ form.parent_name }}" maxlength="100">
+    </label>
+    <label>{{ p.t("student.parent_phone") }}
+      <input name="parent_phone" value="{{ form.parent_phone }}" type="tel" inputmode="tel" placeholder="+998 90 123 45 67">
+    </label>
+    <label>{{ p.t("student.note") }}
+      <textarea name="note" rows="3" maxlength="1000">{{ form.note }}</textarea>
+    </label>
+    <div class="buttons">
+      <button type="submit" class="primary">{{ p.t("common.save") }}</button>
+      <a class="button" href="{% if let Some(id) = id %}/students/{{ id }}{% else %}/students{% endif %}">{{ p.t("common.back") }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

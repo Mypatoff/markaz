@@ -120,6 +120,7 @@ pub async fn setup_submit(
         password_hash: &password_hash,
         role: Role::Owner,
         language,
+        teacher_id: None,
     };
     let owner_id = store::users::create(&mut *tx, &owner, now).await?;
     store::users::create_session(&mut *tx, &token_hash, owner_id, now).await?;

@@ -36,6 +36,10 @@ async fn run(offset: UtcOffset) -> anyhow::Result<()> {
     let db = markaz::db::open(&db_path).await?;
     let state = AppState::new(db, offset);
     markaz::store::users::delete_expired_sessions(&state.db, state.now_unix()).await?;
+    tokio::spawn(markaz::backup::run_daily(
+        state.clone(),
+        config.data_dir.join("backups"),
+    ));
 
     let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, config.port));
     let listener = tokio::net::TcpListener::bind(addr)

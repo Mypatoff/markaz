@@ -4,8 +4,10 @@ A learning centre manager (o'quv markaz): students, groups, teachers, the weekly
 attendance and monthly fees. It runs on the reception PC and works without the internet; teachers
 open it on their phones over the centre's Wi-Fi to mark attendance. Uzbek, Russian and English.
 
-**Status:** phase 1 of 7 is done: first-run setup, logins for owner / reception / teacher, languages,
-settings. See `SPEC.md` for what the finished program does and `CLAUDE.md` for the phase list.
+**Status:** phases 1-2 of 7 are done: first-run setup, logins for owner / reception / teacher,
+languages, settings; courses, rooms, teachers and users; groups with a clash check and the weekly
+timetable; students with search, enrolment, moving, leaving and archiving; a daily database backup.
+See `SPEC.md` for what the finished program does and `CLAUDE.md` for the phase list.
 
 ## Run it (development)
 
@@ -21,7 +23,7 @@ for the centre's name and creates the owner's account.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `MARKAZ_PORT` | `8090` | Port; the server listens on every network interface so phones can reach it |
-| `MARKAZ_DATA_DIR` | `%ProgramData%\Markaz` (Windows), `~/.local/share/markaz` (Linux) | Folder of the database `markaz.db` |
+| `MARKAZ_DATA_DIR` | `%ProgramData%\Markaz` (Windows), `~/.local/share/markaz` (Linux) | Folder of the database `markaz.db` and of `backups/` (one copy a day, newest 30 kept) |
 | `MARKAZ_NO_BROWSER` | unset | Set to anything to not open the browser |
 | `RUST_LOG` | `markaz=info` | Log detail |
 

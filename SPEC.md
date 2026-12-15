@@ -9,7 +9,7 @@ their phones over the centre's Wi-Fi. It works without the internet.
 | Role | Where | Can do |
 |---|---|---|
 | Owner | reception PC (or any PC/phone on the LAN) | everything: settings, users, prices, reports, teacher pay, cancelling payments, backups |
-| Reception | reception PC | students, groups, enrolments, attendance, taking payments. No reports, no cancelling payments, no settings |
+| Reception | reception PC | students and enrolments (without discounts), attendance, taking payments; sees groups and the timetable. No settings, prices, discounts, group changes, reports or cancelling payments |
 | Teacher | phone, pages under `/t` | today's lessons, attendance of **their own groups only**, for today and yesterday; names of their own students |
 
 - The first start shows **Create owner account** (centre name, owner name, login, password, language).
@@ -42,12 +42,28 @@ before logging in, per browser (cookie). The centre's default language is set in
 - **Groups**: name, course, teacher, room, monthly price (starts as the course's default), weekdays
   (for example Mon/Wed/Fri), start time, length in minutes, start date, optional end date, status
   (active / finished).
-- **Conflict check**: a group cannot be saved if the same room or the same teacher already has a group
-  at an overlapping time on the same weekday (in overlapping date ranges).
+- Courses, rooms, teachers, users and groups (all of which carry prices or pay) are set up by the owner.
+  Courses, rooms and teachers are switched off ("not used") instead of deleted.
+- **Conflict check**: a group cannot be saved if the same room or the same teacher already has an active
+  group at an overlapping time on the same weekday (in overlapping date ranges). A lesson ending at 10:00
+  and one starting at 10:00 do not clash. A lesson must end before midnight.
 - **Students**: full name, phone, parent's name, parent's phone, note; archived instead of deleted.
-- **Enrolment**: a student joins a group on a date, with an optional discount (percent or fixed sum
-  per month). Moving to another group = leave the old one and join the new one on the same day.
-- **Weekly timetable**: a grid of weekdays x time, filterable by room or teacher.
+  Search finds a part of the name (any letter case, also Cyrillic), the parent's name, or phone digits.
+- **Enrolment**: `joined_on` is the student's first day in the group, `left_on` their last day (empty
+  while still in it). Joining needs an active group, a date within the group's dates, a student who is
+  not archived, and not being in that group already.
+- **Moving** to another group from day D: the old group's last day becomes D - 1 and the new group's
+  first day is D. Leaving: the last day may be at the earliest the day before the first day.
+- **Archiving** a student ends every group they are still in (today, or for a group they had not
+  started yet, the day before they would have). Restoring does not put them back into groups.
+- **Discount** (owner only), per student per group: a percent (0-100) or a fixed sum per month, not more
+  than the group's price.
+- **Users** (owner): reception and teacher logins (a teacher login belongs to one teacher). Turning a user
+  off logs them out everywhere; the owner can set a new password for anyone but themselves.
+- **Weekly timetable**: one column per weekday (Sunday only when used) with the active groups by start
+  time, filterable by room or teacher.
+- **Daily backup**: at startup and then hourly the program makes the day's copy of the database
+  (`backups/markaz-YYYY-MM-DD.db` in the data folder) if it does not exist yet; the newest 30 are kept.
 
 ## 4. Attendance (phase 3)
 

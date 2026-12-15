@@ -12,6 +12,25 @@ pub struct NewUser<'a> {
     pub password_hash: &'a str,
     pub role: Role,
     pub language: Lang,
+    /// For role Teacher: which teacher this login belongs to.
+    pub teacher_id: Option<i64>,
+}
+
+/// One row of the Users page.
+#[derive(sqlx::FromRow)]
+pub struct UserRow {
+    pub id: i64,
+    pub full_name: String,
+    pub login: String,
+    pub role: Role,
+    pub active: bool,
+    pub teacher_name: Option<String>,
+}
+
+impl UserRow {
+    pub fn is_owner(&self) -> bool {
+        self.role == Role::Owner
+    }
 }
 
 /// What the login form needs to check a password.
@@ -37,14 +56,15 @@ pub async fn create<'e>(
     now: i64,
 ) -> sqlx::Result<i64> {
     let result = sqlx::query(
-        "INSERT INTO users (full_name, login, password_hash, role, language, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO users (full_name, login, password_hash, role, language, teacher_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(user.full_name)
     .bind(user.login)
     .bind(user.password_hash)
     .bind(user.role)
     .bind(user.language)
+    .bind(user.teacher_id)
     .bind(now)
     .execute(db)
     .await?;
@@ -151,4 +171,59 @@ pub async fn delete_expired_sessions(db: &SqlitePool, now: i64) -> sqlx::Result<
         .execute(db)
         .await?;
     Ok(())
+}
+
+/// Everyone, owner first, then by name.
+pub async fn list(db: &SqlitePool) -> sqlx::Result<Vec<UserRow>> {
+    sqlx::query_as(
+        "SELECT u.id, u.full_name, u.login, u.role, u.active, t.full_name AS teacher_name
+         FROM users u LEFT JOIN teachers t ON t.id = u.teacher_id
+         ORDER BY u.role = 'owner' DESC, u.active DESC, u.full_name COLLATE NOCASE",
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn get_row(db: &SqlitePool, id: i64) -> sqlx::Result<Option<UserRow>> {
+    sqlx::query_as(
+        "SELECT u.id, u.full_name, u.login, u.role, u.active, t.full_name AS teacher_name
+         FROM users u LEFT JOIN teachers t ON t.id = u.teacher_id WHERE u.id = ?",
+    )
+    .bind(id)
+    .fetch_optional(db)
+    .await
+}
+
+/// Turning a user off also logs them out everywhere.
+pub async fn set_active(db: &SqlitePool, user_id: i64, active: bool) -> sqlx::Result<()> {
+    let mut tx = db.begin().await?;
+    sqlx::query("UPDATE users SET active = ? WHERE id = ?")
+        .bind(active)
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    if !active {
+        sqlx::query("DELETE FROM sessions WHERE user_id = ?")
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await
+}
+
+/// After the owner sets someone's password: that person logs in again everywhere.
+pub async fn delete_all_sessions(db: &SqlitePool, user_id: i64) -> sqlx::Result<()> {
+    sqlx::query("DELETE FROM sessions WHERE user_id = ?")
+        .bind(user_id)
+        .execute(db)
+        .await?;
+    Ok(())
+}
+
+/// The teacher behind a teacher's login.
+pub async fn teacher_id_of(db: &SqlitePool, user_id: i64) -> sqlx::Result<Option<i64>> {
+    sqlx::query_scalar("SELECT teacher_id FROM users WHERE id = ?")
+        .bind(user_id)
+        .fetch_one(db)
+        .await
 }

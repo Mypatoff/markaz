@@ -90,6 +90,7 @@ impl TestApp {
             password_hash: &hash,
             role,
             language: Lang::En,
+            teacher_id: None,
         };
         store::users::create(&self.state.db, &user, self.state.now_unix())
             .await

@@ -68,6 +68,11 @@ pub fn get(lang: Lang, key: &str) -> &'static str {
     }
 }
 
+/// True when `key` exists (in English, and so in every language - a test makes sure).
+pub fn has(key: &str) -> bool {
+    DICTIONARIES[&Lang::En].contains_key(key)
+}
+
 /// Like `get`, then replaces `{name}` placeholders with values.
 pub fn format(lang: Lang, key: &str, values: &[(&str, &str)]) -> String {
     let mut text = get(lang, key).to_owned();

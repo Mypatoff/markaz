@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("settings.tab_courses") }}{% endblock %}
+{% block content %}
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+{% include "notice.html" %}
+<section class="card">
+  <h2>{{ p.t("settings.tab_courses") }}</h2>
+  {% if courses.is_empty() %}
+  <p class="muted">{{ p.t("course.none") }}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ p.t("course.name") }}</th>
+      <th class="num">{{ p.t("course.price") }}</th>
+      <th>{{ p.t("common.status") }}</th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+      {% for c in courses %}
+      <tr{% if !c.active %} class="inactive"{% endif %}>
+        <td>{{ c.name }}</td>
+        <td class="num">{{ p.money(c.default_price) }}</td>
+        <td>{% if c.active %}{{ p.t("common.active") }}{% else %}{{ p.t("common.inactive") }}{% endif %}</td>
+        <td class="actions"><a href="/settings/courses/{{ c.id }}">{{ p.t("common.edit") }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+<section class="card narrow-left">
+  <h2>{{ p.t("course.add") }}</h2>
+  {% include "errors.html" %}
+  <form method="post" action="/settings/courses" class="form">
+    <label>{{ p.t("course.name") }}
+      <input name="name" value="{{ form.name }}" required maxlength="60" placeholder="{{ p.t("course.name_example") }}">
+    </label>
+    <label>{{ p.t("course.price") }}
+      <input name="price" value="{{ form.price }}" required inputmode="numeric" placeholder="400 000">
+      <small>{{ p.t("course.price_hint") }}</small>
+    </label>
+    <div><button type="submit" class="primary">{{ p.t("common.add") }}</button></div>
+  </form>
+</section>
+{% endblock %}

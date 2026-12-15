@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("nav.students") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ p.t("nav.students") }}</h1>
+  <a class="button primary" href="/students/new">{{ p.t("student.add") }}</a>
+</div>
+<form method="get" action="/students" class="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ p.t("student.search_hint") }}" aria-label="{{ p.t("common.search") }}" autofocus>
+  <label class="check"><input type="checkbox" name="archived"{% if archived %} checked{% endif %}> {{ p.t("student.show_archived") }}</label>
+  <button type="submit">{{ p.t("common.search") }}</button>
+</form>
+<section class="card">
+  {% if rows.is_empty() %}
+  <p class="muted">{% if q.is_empty() && !archived %}{{ p.t("student.none") }}{% else %}{{ p.t("student.not_found") }}{% endif %}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ p.t("field.full_name") }}</th>
+      <th>{{ p.t("field.phone") }}</th>
+      <th>{{ p.t("student.parent_phone") }}</th>
+      <th>{{ p.t("nav.groups") }}</th>
+    </tr></thead>
+    <tbody>
+      {% for s in rows %}
+      <tr>
+        <td><a href="/students/{{ s.id }}">{{ s.full_name }}</a></td>
+        <td>{{ s.phone }}</td>
+        <td>{{ s.parent_phone }}</td>
+        <td>{% if let Some(groups) = s.groups %}{{ groups }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if cut_off %}<p class="muted small">{{ p.t("student.cut_off") }}</p>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -148,3 +148,153 @@ button.ghost:hover { color: var(--text); background: var(--bg); }
   .card { padding: 1.1rem; }
   input, select, button { font-size: 16px; } /* stops iPhones zooming into fields */
 }
+
+/* ---------- phase 2: lists, tabs, forms ---------- */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.page-head h1 { margin: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.card-head h2 { margin: 0; }
+.crumbs { margin: 0 0 0.2rem; font-size: 0.9rem; }
+.crumbs a { color: var(--muted); text-decoration: none; }
+.crumbs a:hover { color: var(--accent); }
+.card.narrow-left { max-width: 560px; }
+.small { font-size: 0.85rem; }
+.pre { white-space: pre-wrap; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
+.tabs a {
+  padding: 0.5rem 0.85rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current="page"] { color: var(--accent-strong); border-bottom-color: var(--accent); font-weight: 600; }
+
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.table th, .table td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); font-weight: 600; }
+.table tbody tr:hover { background: #fafbfc; }
+.table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.table .actions { text-align: right; white-space: nowrap; }
+.table tr.inactive td { color: var(--muted); }
+.table a { text-decoration: none; font-weight: 550; }
+.table a:hover { text-decoration: underline; }
+
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #eef0f3;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+button.small, .button.small { padding: 0.35rem 0.7rem; font-size: 0.88rem; }
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
+.inline-form { display: inline; margin: 0; }
+.form .check, label.check { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.check input { width: auto; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem 1rem; margin: 0; display: grid; gap: 0.6rem; }
+legend { font-weight: 550; padding: 0 0.3rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.row-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+.row-form label { flex: 1 1 220px; }
+
+.day-boxes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.day-box input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.day-box span {
+  display: inline-block;
+  min-width: 3rem;
+  text-align: center;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #c5ccd5;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 550;
+}
+.day-box input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+.day-box input:focus-visible + span { outline: 3px solid rgba(15, 118, 110, 0.35); }
+
+.search { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
+.search input[type="search"] { flex: 1 1 260px; width: auto; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.filters select { width: auto; }
+
+/* Small pop-up forms opened with <details> (no JavaScript needed). */
+details.popover { position: relative; display: inline-block; }
+details.popover > summary { list-style: none; }
+details.popover > summary::-webkit-details-marker { display: none; }
+details.popover[open] > form {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  width: 280px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
+  padding: 1rem;
+  text-align: left;
+  white-space: normal;
+}
+details.popover.right[open] > form, .table .actions details.popover[open] > form { left: auto; right: 0; }
+
+/* A student's groups */
+.enrolment {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.enrolment-main { display: grid; gap: 0.15rem; }
+.enrolment-name { font-weight: 650; text-decoration: none; font-size: 1.05rem; }
+.enrolment-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: flex-start; }
+
+/* Timetable */
+.week { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; }
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.75rem; }
+.day h2 { font-size: 0.95rem; margin: 0 0 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.lesson {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.5rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.lesson:hover { background: #d3ece8; }
+.lesson small { color: var(--muted); }
+
+@media (max-width: 640px) {
+  .two { grid-template-columns: 1fr; }
+  details.popover[open] > form { position: fixed; left: 0.75rem; right: 0.75rem; top: auto; bottom: 0.75rem; width: auto; }
+}
+
+/* ---------- fixes after looking at the pages ---------- */
+input, select, textarea { font-weight: 400; }
+input:not([type="checkbox"]):not([type="radio"]), select { min-height: 2.75rem; }
+.two { align-items: start; }
+.facts { grid-template-columns: max-content minmax(0, 1fr); }
+.facts dd { min-width: 0; overflow-wrap: anywhere; }
+.table a[href^="tel:"] { white-space: nowrap; }
+.enrolment + .row-form, .table-wrap + .row-form { border-top: 0; }

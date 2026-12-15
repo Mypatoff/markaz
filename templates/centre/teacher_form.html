@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}{% if id.is_some() %}{{ p.t("teacher.edit") }}{% else %}{{ p.t("teacher.add") }}{% endif %}{% endblock %}
+{% block content %}
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+<section class="card narrow-left">
+  <h2>{% if id.is_some() %}{{ p.t("teacher.edit") }}{% else %}{{ p.t("teacher.add") }}{% endif %}</h2>
+  {% include "errors.html" %}
+  <form method="post" action="{% if let Some(id) = id %}/settings/teachers/{{ id }}{% else %}/settings/teachers/new{% endif %}" class="form">
+    <label>{{ p.t("field.full_name") }}
+      <input name="full_name" value="{{ form.full_name }}" required maxlength="100">
+    </label>
+    <label>{{ p.t("field.phone") }}
+      <input name="phone" value="{{ form.phone }}" type="tel" inputmode="tel" placeholder="+998 90 123 45 67">
+    </label>
+    <fieldset>
+      <legend>{{ p.t("teacher.pay") }}</legend>
+      <label class="check">
+        <input type="radio" name="pay_kind" value="percent"{% if form.pay_kind == "percent" %} checked{% endif %}>
+        {{ p.t("teacher.pay_percent") }}
+      </label>
+      <label class="check">
+        <input type="radio" name="pay_kind" value="per_lesson"{% if form.pay_kind == "per_lesson" %} checked{% endif %}>
+        {{ p.t("teacher.pay_per_lesson") }}
+      </label>
+      <label>{{ p.t("teacher.pay_value") }}
+        <input name="pay_value" value="{{ form.pay_value }}" inputmode="numeric" placeholder="40">
+        <small>{{ p.t("teacher.pay_value_hint") }}</small>
+      </label>
+    </fieldset>
+    {% if id.is_some() %}
+    <label class="check">
+      <input type="checkbox" name="active"{% if form.active.is_some() %} checked{% endif %}>
+      {{ p.t("teacher.active") }}
+    </label>
+    {% endif %}
+    <div class="buttons">
+      <button type="submit" class="primary">{{ p.t("common.save") }}</button>
+      <a class="button" href="/settings/teachers">{{ p.t("common.back") }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

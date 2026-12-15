@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("nav.groups") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ p.t("nav.groups") }}</h1>
+  {% if p.is_owner() %}<a class="button primary" href="/groups/new">{{ p.t("group.add") }}</a>{% endif %}
+</div>
+<nav class="tabs">
+  <a href="/groups"{% if status == "active" %} aria-current="page"{% endif %}>{{ p.t("group.status_active") }}</a>
+  <a href="/groups?status=finished"{% if status == "finished" %} aria-current="page"{% endif %}>{{ p.t("group.status_finished") }}</a>
+  <a href="/groups?status=all"{% if status == "all" %} aria-current="page"{% endif %}>{{ p.t("common.all") }}</a>
+</nav>
+<section class="card">
+  {% if groups.is_empty() %}
+  <p class="muted">{{ p.t("group.none") }}{% if p.is_owner() %} {{ p.t("group.none_owner_hint") }}{% endif %}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ p.t("group.name") }}</th>
+      <th>{{ p.t("group.course") }}</th>
+      <th>{{ p.t("group.teacher") }}</th>
+      <th>{{ p.t("group.when") }}</th>
+      <th>{{ p.t("group.room") }}</th>
+      <th class="num">{{ p.t("group.price") }}</th>
+      <th class="num">{{ p.t("group.students") }}</th>
+    </tr></thead>
+    <tbody>
+      {% for g in groups %}
+      <tr{% if !g.is_active() %} class="inactive"{% endif %}>
+        <td><a href="/groups/{{ g.id }}">{{ g.name }}</a></td>
+        <td>{{ g.course_name }}</td>
+        <td>{{ g.teacher_name }}</td>
+        <td>{{ p.days(g.weekdays) }}<br><small class="muted">{{ p.time_range(g.start_minute, g.length_minutes) }}</small></td>
+        <td>{{ g.room_name }}</td>
+        <td class="num">{{ p.money(g.monthly_price) }}</td>
+        <td class="num">{{ g.student_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

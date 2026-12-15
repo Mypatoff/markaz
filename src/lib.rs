@@ -3,10 +3,13 @@
 
 pub mod audit;
 pub mod auth;
+pub mod backup;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod format;
 pub mod i18n;
+pub mod schedule;
 pub mod state;
 pub mod store;
 pub mod web;

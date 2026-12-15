@@ -1,0 +1,86 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("settings.tab_users") }}{% endblock %}
+{% block content %}
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+{% include "notice.html" %}
+<section class="card">
+  <h2>{{ p.t("settings.tab_users") }}</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ p.t("field.full_name") }}</th>
+      <th>{{ p.t("field.login") }}</th>
+      <th>{{ p.t("account.role") }}</th>
+      <th>{{ p.t("common.status") }}</th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr{% if !u.active %} class="inactive"{% endif %}>
+        <td>{{ u.full_name }}{% if let Some(t) = u.teacher_name %}<br><small class="muted">{{ t }}</small>{% endif %}</td>
+        <td>{{ u.login }}</td>
+        <td>{{ p.t(u.role.label_key()) }}</td>
+        <td>{% if u.active %}{{ p.t("common.active") }}{% else %}{{ p.t("user.disabled") }}{% endif %}</td>
+        <td class="actions">
+          {% if !u.is_owner() %}
+          <form method="post" action="/settings/users/{{ u.id }}/active" class="inline-form">
+            {% if u.active %}
+            <input type="hidden" name="active" value="0">
+            <button type="submit" class="small">{{ p.t("user.disable") }}</button>
+            {% else %}
+            <input type="hidden" name="active" value="1">
+            <button type="submit" class="small">{{ p.t("user.enable") }}</button>
+            {% endif %}
+          </form>
+          <details class="popover">
+            <summary class="button small">{{ p.t("user.set_password") }}</summary>
+            <form method="post" action="/settings/users/{{ u.id }}/password" class="form">
+              <label>{{ p.t("account.new") }}<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+              <label>{{ p.t("field.password2") }}<input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
+              <button type="submit" class="primary small">{{ p.t("common.save") }}</button>
+            </form>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<section class="card narrow-left">
+  <h2>{{ p.t("user.add") }}</h2>
+  {% include "errors.html" %}
+  <form method="post" action="/settings/users" class="form">
+    <label>{{ p.t("account.role") }}
+      <select name="role">
+        <option value="reception"{% if form.role == "reception" %} selected{% endif %}>{{ p.t("role.reception") }}</option>
+        <option value="teacher"{% if form.role == "teacher" %} selected{% endif %}>{{ p.t("role.teacher") }}</option>
+      </select>
+    </label>
+    <label>{{ p.t("user.teacher") }}
+      <select name="teacher_id">
+        <option value="">&mdash;</option>
+        {% for t in free_teachers %}
+        <option value="{{ t.id }}"{% if t.id.to_string() == form.teacher_id %} selected{% endif %}>{{ t.full_name }}</option>
+        {% endfor %}
+      </select>
+      <small>{{ p.t("user.teacher_hint") }}</small>
+    </label>
+    <label>{{ p.t("field.full_name") }}
+      <input name="full_name" value="{{ form.full_name }}" required maxlength="100">
+    </label>
+    <label>{{ p.t("field.login") }}
+      <input name="login" value="{{ form.login }}" required minlength="3" maxlength="32" autocapitalize="none" autocomplete="off">
+    </label>
+    <label>{{ p.t("field.password") }}
+      <input type="password" name="password" required minlength="6" autocomplete="new-password">
+    </label>
+    <label>{{ p.t("field.password2") }}
+      <input type="password" name="password2" required minlength="6" autocomplete="new-password">
+    </label>
+    <div><button type="submit" class="primary">{{ p.t("user.add") }}</button></div>
+  </form>
+</section>
+{% endblock %}

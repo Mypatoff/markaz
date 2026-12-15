@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+{% block title %}{{ p.t("settings.tab_rooms") }}{% endblock %}
+{% block content %}
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+{% include "notice.html" %}
+<section class="card">
+  <h2>{{ p.t("settings.tab_rooms") }}</h2>
+  {% if rooms.is_empty() %}
+  <p class="muted">{{ p.t("room.none") }}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ p.t("room.name") }}</th>
+      <th class="num">{{ p.t("room.capacity") }}</th>
+      <th>{{ p.t("common.status") }}</th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+      {% for r in rooms %}
+      <tr{% if !r.active %} class="inactive"{% endif %}>
+        <td>{{ r.name }}</td>
+        <td class="num">{% if r.capacity > 0 %}{{ r.capacity }}{% endif %}</td>
+        <td>{% if r.active %}{{ p.t("common.active") }}{% else %}{{ p.t("common.inactive") }}{% endif %}</td>
+        <td class="actions"><a href="/settings/rooms/{{ r.id }}">{{ p.t("common.edit") }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+<section class="card narrow-left">
+  <h2>{{ p.t("room.add") }}</h2>
+  {% include "errors.html" %}
+  <form method="post" action="/settings/rooms" class="form">
+    <label>{{ p.t("room.name") }}
+      <input name="name" value="{{ form.name }}" required maxlength="40" placeholder="{{ p.t("room.name_example") }}">
+    </label>
+    <label>{{ p.t("room.capacity") }}
+      <input name="capacity" value="{{ form.capacity }}" inputmode="numeric" placeholder="12">
+      <small>{{ p.t("common.optional") }}</small>
+    </label>
+    <div><button type="submit" class="primary">{{ p.t("common.add") }}</button></div>
+  </form>
+</section>
+{% endblock %}

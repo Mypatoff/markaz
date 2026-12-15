@@ -1,0 +1,135 @@
+{% extends "layout.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="crumbs"><a href="/students">{{ p.t("nav.students") }}</a></p>
+    <h1>{{ student.full_name }}{% if student.archived %} <span class="badge">{{ p.t("student.archived") }}</span>{% endif %}</h1>
+  </div>
+  <div class="buttons">
+    <a class="button" href="/students/{{ student.id }}/edit">{{ p.t("common.edit") }}</a>
+    {% if student.archived %}
+    <form method="post" action="/students/{{ student.id }}/restore" class="inline-form"><button type="submit">{{ p.t("student.restore") }}</button></form>
+    {% else %}
+    <details class="popover right">
+      <summary class="button">{{ p.t("student.archive") }}</summary>
+      <form method="post" action="/students/{{ student.id }}/archive" class="form">
+        <p class="small">{{ p.t("student.archive_hint") }}</p>
+        <button type="submit" class="danger">{{ p.t("student.archive") }}</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% include "notice.html" %}
+<section class="card">
+  <dl class="facts">
+    <dt>{{ p.t("field.phone") }}</dt><dd>{% if student.phone.is_empty() %}&mdash;{% else %}<a href="tel:{{ student.phone }}">{{ student.phone }}</a>{% endif %}</dd>
+    <dt>{{ p.t("student.parent_name") }}</dt><dd>{% if student.parent_name.is_empty() %}&mdash;{% else %}{{ student.parent_name }}{% endif %}</dd>
+    <dt>{{ p.t("student.parent_phone") }}</dt><dd>{% if student.parent_phone.is_empty() %}&mdash;{% else %}<a href="tel:{{ student.parent_phone }}">{{ student.parent_phone }}</a>{% endif %}</dd>
+    {% if !student.note.is_empty() %}<dt>{{ p.t("student.note") }}</dt><dd class="pre">{{ student.note }}</dd>{% endif %}
+  </dl>
+</section>
+
+<section class="card">
+  <h2>{{ p.t("student.current_groups") }}</h2>
+  {% if current.is_empty() %}<p class="muted">{{ p.t("student.no_groups") }}</p>{% endif %}
+  {% for e in current %}
+  <article class="enrolment">
+    <div class="enrolment-main">
+      <a class="enrolment-name" href="/groups/{{ e.group_id }}">{{ e.group_name }}</a>
+      <span class="muted">{{ e.course_name }} &middot; {{ e.teacher_name }} &middot; {{ p.days(e.weekdays) }} {{ p.time_range(e.start_minute, e.length_minutes) }}</span>
+      <span>{{ p.money(e.monthly_price) }}{% if e.has_discount() %} &middot; {{ p.t("student.discount") }}: {% if e.is_percent() %}{{ e.discount_value }}%{% else %}{{ p.money(e.discount_value) }}{% endif %}{% endif %}</span>
+      <span class="muted small">{{ p.t("student.first_day") }}: {{ p.date(e.joined_on) }}{% if let Some(left) = e.left_on %} &middot; {{ p.t("student.last_day") }}: {{ p.date(left) }}{% endif %}</span>
+    </div>
+    {% if e.left_on.is_none() %}
+    <div class="enrolment-actions">
+      <details class="popover right">
+        <summary class="button small">{{ p.t("student.move") }}</summary>
+        <form method="post" action="/enrollments/{{ e.id }}/move" class="form">
+          <label>{{ p.t("student.move_to") }}
+            <select name="group_id" required>
+              <option value="">&mdash;</option>
+              {% for g in groups %}<option value="{{ g.value }}">{{ g.label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>{{ p.t("student.move_from") }}
+            <input type="date" name="day" value="{{ p.iso(p.today) }}" required>
+          </label>
+          <button type="submit" class="primary small">{{ p.t("student.move") }}</button>
+        </form>
+      </details>
+      <details class="popover right">
+        <summary class="button small">{{ p.t("student.leave") }}</summary>
+        <form method="post" action="/enrollments/{{ e.id }}/leave" class="form">
+          <label>{{ p.t("student.last_day") }}
+            <input type="date" name="left_on" value="{{ p.iso(p.today) }}" required>
+          </label>
+          <button type="submit" class="danger small">{{ p.t("student.leave") }}</button>
+        </form>
+      </details>
+      {% if p.is_owner() %}
+      <details class="popover right">
+        <summary class="button small">{{ p.t("student.discount") }}</summary>
+        <form method="post" action="/enrollments/{{ e.id }}/discount" class="form">
+          <label>{{ p.t("student.discount_kind") }}
+            <select name="kind">
+              <option value="none"{% if !e.has_discount() %} selected{% endif %}>{{ p.t("student.discount_none") }}</option>
+              <option value="percent"{% if e.has_discount() && e.is_percent() %} selected{% endif %}>{{ p.t("student.discount_percent") }}</option>
+              <option value="fixed"{% if e.has_discount() && !e.is_percent() %} selected{% endif %}>{{ p.t("student.discount_fixed") }}</option>
+            </select>
+          </label>
+          <label>{{ p.t("student.discount_value") }}
+            <input name="value" value="{% if e.has_discount() %}{{ e.discount_value }}{% endif %}" inputmode="numeric">
+          </label>
+          <button type="submit" class="primary small">{{ p.t("common.save") }}</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+
+  {% if !student.archived %}
+  <form method="post" action="/students/{{ student.id }}/enrol" class="form row-form">
+    <label>{{ p.t("student.add_to_group") }}
+      <select name="group_id" required>
+        <option value="">&mdash;</option>
+        {% for g in groups %}<option value="{{ g.value }}">{{ g.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ p.t("student.first_day") }}
+      <input type="date" name="joined_on" value="{{ p.iso(p.today) }}" required>
+    </label>
+    <div><button type="submit" class="primary">{{ p.t("common.add") }}</button></div>
+  </form>
+  {% endif %}
+</section>
+
+{% if !past.is_empty() %}
+<section class="card">
+  <h2>{{ p.t("student.past_groups") }}</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ p.t("group.name") }}</th>
+      <th>{{ p.t("group.course") }}</th>
+      <th>{{ p.t("student.first_day") }}</th>
+      <th>{{ p.t("student.last_day") }}</th>
+    </tr></thead>
+    <tbody>
+      {% for e in past %}
+      <tr>
+        <td><a href="/groups/{{ e.group_id }}">{{ e.group_name }}</a></td>
+        <td>{{ e.course_name }}</td>
+        <td>{{ p.date(e.joined_on) }}</td>
+        <td>{{ p.date_or_empty(e.left_on) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

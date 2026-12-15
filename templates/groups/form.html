@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+{% block title %}{% if id.is_some() %}{{ p.t("group.edit") }}{% else %}{{ p.t("group.add") }}{% endif %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/groups">{{ p.t("nav.groups") }}</a></p>
+<h1>{% if id.is_some() %}{{ p.t("group.edit") }}{% else %}{{ p.t("group.add") }}{% endif %}</h1>
+<section class="card narrow-left">
+  {% include "errors.html" %}
+  {% if courses.is_empty() || teachers.is_empty() || rooms.is_empty() %}
+  <div class="alert error" role="alert">{{ p.t("group.setup_first") }} <a href="/settings/courses">{{ p.t("nav.settings") }}</a></div>
+  {% endif %}
+  <form method="post" action="{% if let Some(id) = id %}/groups/{{ id }}/edit{% else %}/groups/new{% endif %}" class="form">
+    <label>{{ p.t("group.name") }}
+      <input name="name" value="{{ form.name }}" required maxlength="60" placeholder="{{ p.t("group.name_example") }}">
+    </label>
+    <label>{{ p.t("group.course") }}
+      <select name="course_id" required>
+        <option value="">&mdash;</option>
+        {% for c in courses %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ p.t("group.teacher") }}
+      <select name="teacher_id" required>
+        <option value="">&mdash;</option>
+        {% for t in teachers %}<option value="{{ t.value }}"{% if t.selected %} selected{% endif %}>{{ t.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ p.t("group.room") }}
+      <select name="room_id" required>
+        <option value="">&mdash;</option>
+        {% for r in rooms %}<option value="{{ r.value }}"{% if r.selected %} selected{% endif %}>{{ r.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset>
+      <legend>{{ p.t("group.days") }}</legend>
+      <div class="day-boxes">
+        {% for d in days %}
+        <label class="day-box"><input type="checkbox" name="weekday" value="{{ d.value }}"{% if d.checked %} checked{% endif %}><span>{{ d.label }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="two">
+      <label>{{ p.t("group.start_time") }}
+        <input type="time" name="start" value="{{ form.start }}" required>
+      </label>
+      <label>{{ p.t("group.length") }}
+        <input name="length" value="{{ form.length }}" required inputmode="numeric">
+      </label>
+    </div>
+    <label>{{ p.t("group.price") }}
+      <input name="price" value="{{ form.price }}" inputmode="numeric">
+      <small>{{ p.t("group.price_hint") }}</small>
+    </label>
+    <div class="two">
+      <label>{{ p.t("group.start_date") }}
+        <input type="date" name="start_date" value="{{ form.start_date }}" required>
+      </label>
+      <label>{{ p.t("group.end_date") }}
+        <input type="date" name="end_date" value="{{ form.end_date }}">
+        <small>{{ p.t("common.optional") }}</small>
+      </label>
+    </div>
+    {% if id.is_some() %}
+    <label>{{ p.t("common.status") }}
+      <select name="status">
+        <option value="active"{% if !is_finished() %} selected{% endif %}>{{ p.t("group.status_active") }}</option>
+        <option value="finished"{% if is_finished() %} selected{% endif %}>{{ p.t("group.status_finished") }}</option>
+      </select>
+    </label>
+    {% endif %}
+    <div class="buttons">
+      <button type="submit" class="primary">{{ p.t("common.save") }}</button>
+      <a class="button" href="{% if let Some(id) = id %}/groups/{{ id }}{% else %}/groups{% endif %}">{{ p.t("common.back") }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

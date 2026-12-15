@@ -12,7 +12,11 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - `src/main.rs` starts everything; `src/lib.rs` builds the router (`app()`), so tests can use it.
 - `src/auth.rs` login, sessions, role extractors (`CurrentUser`, `RequireOwner`, `RequireStaff`, `RequireTeacher`).
 - `src/web/` request handlers, one file per area. `src/store/` database queries, one file per table group.
-- Pure logic (billing, schedule) lives in its own modules without database access, with unit tests.
+- Pure logic lives in its own modules without database access, with unit tests: `schedule.rs`
+  (weekdays, clashes), `format.rs` (money, dates, phones), later `billing.rs`.
+- Template helpers are methods on `Page` (`p.money(..)`, `p.date(..)`, `p.days(..)`); askama passes
+  their arguments by reference, so they take `&i64`, `&Date`.
+- After a POST, redirect with `redirect_ok(path, "key")` / `redirect_err`, which shows `notice.<key>`.
 - `src/testing.rs` test helpers: an app on a fresh in-memory database, requests with cookies.
 
 ## Rules
@@ -31,10 +35,12 @@ UI languages in `i18n/{uz,ru,en}.json`.
 - `cargo run` serves on http://127.0.0.1:8090 (all interfaces, port `MARKAZ_PORT`), data in
   `~/.local/share/markaz` (`MARKAZ_DATA_DIR`), opens the browser unless `MARKAZ_NO_BROWSER=1`.
 - Windows builds come from GitHub Actions (`.github/workflows/ci.yml`); this machine has no Windows target.
+- The in-memory test database cannot be backed up with `VACUUM INTO` (it copies into memory); backup
+  tests use a real file in a temp folder.
 
 ## Progress
 - [x] Phase 1: skeleton, database, languages, owner setup, login/logout, roles, settings
-- [ ] Phase 2: courses, rooms, teachers, users, groups + conflict check, students, enrolment, timetable, daily backup
+- [x] Phase 2: courses, rooms, teachers, users, groups + conflict check, students, enrolment, timetable, daily backup
 - [ ] Phase 3: attendance, days off, teacher phone pages, LAN address + QR
 - [ ] Phase 4: charges + proration, payments + receipt, cancel/refund/adjustment, debtors, cash today
 - [ ] Phase 5: dashboard, reports, teacher pay, Excel export/import

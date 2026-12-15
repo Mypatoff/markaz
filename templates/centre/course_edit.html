@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% block title %}{{ form.name }}{% endblock %}
+{% block content %}
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+<section class="card narrow-left">
+  <h2>{{ p.t("course.edit") }}</h2>
+  {% include "errors.html" %}
+  <form method="post" action="/settings/courses/{{ id }}" class="form">
+    <label>{{ p.t("course.name") }}
+      <input name="name" value="{{ form.name }}" required maxlength="60">
+    </label>
+    <label>{{ p.t("course.price") }}
+      <input name="price" value="{{ form.price }}" required inputmode="numeric">
+      <small>{{ p.t("course.price_change_hint") }}</small>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="active"{% if form.active.is_some() %} checked{% endif %}>
+      {{ p.t("course.active") }}
+    </label>
+    <div class="buttons">
+      <button type="submit" class="primary">{{ p.t("common.save") }}</button>
+      <a class="button" href="/settings/courses">{{ p.t("common.back") }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

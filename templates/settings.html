@@ -1,8 +1,9 @@
 {% extends "layout.html" %}
 {% block title %}{{ p.t("settings.title") }}{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>{{ p.t("settings.title") }}</h1>
+<h1>{{ p.t("settings.title") }}</h1>
+{% include "settings_tabs.html" %}
+<section class="card narrow-left">
   {% if saved %}<div class="alert ok" role="status">{{ p.t("common.saved") }}</div>{% endif %}
   {% include "errors.html" %}
   <form method="post" action="/settings" class="form">
@@ -20,7 +21,7 @@
     <label>{{ p.t("settings.currency") }}
       <input name="currency" value="{{ form.currency }}" required maxlength="10">
     </label>
-    <button type="submit" class="primary">{{ p.t("common.save") }}</button>
+    <div><button type="submit" class="primary">{{ p.t("common.save") }}</button></div>
   </form>
 </section>
 {% endblock %}

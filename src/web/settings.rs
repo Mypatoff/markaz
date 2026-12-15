@@ -24,6 +24,7 @@ pub struct SavedQuery {
 #[template(path = "settings.html")]
 struct SettingsPage {
     p: Page,
+    tab: &'static str,
     form: SettingsForm,
     errors: Vec<String>,
     saved: bool,
@@ -52,6 +53,7 @@ pub async fn show(
     };
     render(SettingsPage {
         p,
+        tab: "general",
         form,
         errors: vec![],
         saved: query.saved.is_some(),
@@ -82,6 +84,7 @@ pub async fn save(
         let p = Page::for_user(&state, &user, "settings", "/settings").await?;
         return render(SettingsPage {
             p,
+            tab: "general",
             form,
             errors,
             saved: false,

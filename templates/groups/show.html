@@ -1,0 +1,65 @@
+{% extends "layout.html" %}
+{% block title %}{{ group.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="crumbs"><a href="/groups">{{ p.t("nav.groups") }}</a></p>
+    <h1>{{ group.name }}{% if !group.is_active() %} <span class="badge">{{ p.t("group.status_finished") }}</span>{% endif %}</h1>
+  </div>
+  {% if p.is_owner() %}<a class="button" href="/groups/{{ group.id }}/edit">{{ p.t("common.edit") }}</a>{% endif %}
+</div>
+{% include "notice.html" %}
+<section class="card">
+  <dl class="facts">
+    <dt>{{ p.t("group.course") }}</dt><dd>{{ group.course_name }}</dd>
+    <dt>{{ p.t("group.teacher") }}</dt><dd>{{ group.teacher_name }}</dd>
+    <dt>{{ p.t("group.when") }}</dt><dd>{{ p.days(group.weekdays) }}, {{ p.time_range(group.start_minute, group.length_minutes) }}</dd>
+    <dt>{{ p.t("group.room") }}</dt><dd>{{ group.room_name }}</dd>
+    <dt>{{ p.t("group.price") }}</dt><dd>{{ p.money(group.monthly_price) }}</dd>
+    <dt>{{ p.t("group.dates") }}</dt><dd>{{ p.date(group.start_date) }} &ndash; {% if let Some(end) = group.end_date %}{{ p.date(end) }}{% else %}{{ p.t("group.no_end") }}{% endif %}</dd>
+  </dl>
+</section>
+<section class="card">
+  <h2>{{ p.t("group.students") }} ({{ members.len() }})</h2>
+  {% if members.is_empty() %}
+  <p class="muted">{{ p.t("group.no_students") }}</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ p.t("field.full_name") }}</th>
+      <th>{{ p.t("field.phone") }}</th>
+      <th>{{ p.t("student.parent_phone") }}</th>
+      <th>{{ p.t("student.joined") }}</th>
+      <th>{{ p.t("student.discount") }}</th>
+    </tr></thead>
+    <tbody>
+      {% for m in members %}
+      <tr>
+        <td><a href="/students/{{ m.student_id }}">{{ m.student_name }}</a></td>
+        <td>{% if !m.student_phone.is_empty() %}<a href="tel:{{ m.student_phone }}">{{ m.student_phone }}</a>{% endif %}</td>
+        <td>{% if !m.parent_phone.is_empty() %}<a href="tel:{{ m.parent_phone }}">{{ m.parent_phone }}</a>{% endif %}</td>
+        <td>{{ p.date(m.joined_on) }}{% if let Some(left) = m.left_on %}<br><small class="muted">{{ p.t("student.last_day") }}: {{ p.date(left) }}</small>{% endif %}</td>
+        <td>{% if m.has_discount() %}{% if m.is_percent() %}{{ m.discount_value }}%{% else %}{{ p.money(m.discount_value) }}{% endif %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if group.is_active() %}
+  <form method="post" action="/groups/{{ group.id }}/enrol" class="form row-form">
+    <label>{{ p.t("group.add_student") }}
+      <select name="student_id" required>
+        <option value="">&mdash;</option>
+        {% for s in students %}<option value="{{ s.value }}">{{ s.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ p.t("student.first_day") }}
+      <input type="date" name="joined_on" value="{{ p.iso(p.today) }}" required>
+    </label>
+    <div><button type="submit" class="primary">{{ p.t("common.add") }}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

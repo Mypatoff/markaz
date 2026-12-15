@@ -1,13 +1,18 @@
 //! The web pages: the router, what every page shows (`Page`), and things shared by all
 //! handlers (static files, the 403/404 pages, the language switch, safety headers).
 
+mod centre;
 mod dashboard;
+mod groups;
 mod login;
 mod settings;
+mod students;
 mod teacher;
 
 #[cfg(test)]
 mod http_tests;
+#[cfg(test)]
+mod phase2_tests;
 
 use askama::Template;
 use axum::Router;
@@ -22,9 +27,12 @@ use serde::Deserialize;
 
 use crate::auth::{self, CurrentUser, Role};
 use crate::error::AppResult;
+use crate::format;
 use crate::i18n::{self, Lang};
+use crate::schedule::Weekdays;
 use crate::state::AppState;
 use crate::store;
+use time::Date;
 
 pub fn app(state: AppState) -> Router {
     Router::new()
@@ -34,6 +42,65 @@ pub fn app(state: AppState) -> Router {
         .route("/logout", post(login::logout))
         .route("/lang", post(switch_language))
         .route("/settings", get(settings::show).post(settings::save))
+        .route(
+            "/settings/courses",
+            get(centre::courses).post(centre::course_create),
+        )
+        .route(
+            "/settings/courses/{id}",
+            get(centre::course_form).post(centre::course_update),
+        )
+        .route(
+            "/settings/rooms",
+            get(centre::rooms).post(centre::room_create),
+        )
+        .route(
+            "/settings/rooms/{id}",
+            get(centre::room_form).post(centre::room_update),
+        )
+        .route("/settings/teachers", get(centre::teachers))
+        .route(
+            "/settings/teachers/new",
+            get(centre::teacher_new).post(centre::teacher_create),
+        )
+        .route(
+            "/settings/teachers/{id}",
+            get(centre::teacher_form).post(centre::teacher_update),
+        )
+        .route(
+            "/settings/users",
+            get(centre::users).post(centre::user_create),
+        )
+        .route("/settings/users/{id}/active", post(centre::user_set_active))
+        .route(
+            "/settings/users/{id}/password",
+            post(centre::user_set_password),
+        )
+        .route("/groups", get(groups::list))
+        .route("/groups/new", get(groups::new_form).post(groups::create))
+        .route("/groups/{id}", get(groups::show))
+        .route(
+            "/groups/{id}/edit",
+            get(groups::edit_form).post(groups::update),
+        )
+        .route("/groups/{id}/enrol", post(groups::enrol))
+        .route("/timetable", get(groups::timetable))
+        .route("/students", get(students::list))
+        .route(
+            "/students/new",
+            get(students::new_form).post(students::create),
+        )
+        .route("/students/{id}", get(students::show))
+        .route(
+            "/students/{id}/edit",
+            get(students::edit_form).post(students::update),
+        )
+        .route("/students/{id}/archive", post(students::archive))
+        .route("/students/{id}/restore", post(students::restore))
+        .route("/students/{id}/enrol", post(students::enrol))
+        .route("/enrollments/{id}/leave", post(students::leave))
+        .route("/enrollments/{id}/move", post(students::move_group))
+        .route("/enrollments/{id}/discount", post(students::set_discount))
         .route("/account", get(settings::account))
         .route("/account/password", post(settings::change_password))
         .route("/t", get(teacher::home))
@@ -52,6 +119,10 @@ pub struct Page {
     pub lang: Lang,
     pub user: Option<CurrentUser>,
     pub centre: String,
+    /// Label shown after sums, for example "so'm".
+    pub currency: String,
+    /// Today in the centre's time zone.
+    pub today: Date,
     /// Which menu item to highlight.
     pub active: &'static str,
     /// This page's address, so the language switch can come back to it.
@@ -72,14 +143,16 @@ impl Page {
         active: &'static str,
         path: &str,
     ) -> AppResult<Page> {
-        let centre = store::settings::get(&state.db)
-            .await?
-            .map(|s| s.centre_name)
+        let settings = store::settings::get(&state.db).await?;
+        let (centre, currency) = settings
+            .map(|s| (s.centre_name, s.currency))
             .unwrap_or_default();
         Ok(Page {
             lang: user.language,
             user: Some(user.clone()),
             centre,
+            currency,
+            today: state.now().date(),
             active,
             path: path.to_owned(),
         })
@@ -92,10 +165,15 @@ impl Page {
         let lang = cookie_lang(jar)
             .or(settings.as_ref().map(|s| s.language))
             .unwrap_or(Lang::Uz);
+        let (centre, currency) = settings
+            .map(|s| (s.centre_name, s.currency))
+            .unwrap_or_default();
         Ok(Page {
             lang,
             user: None,
-            centre: settings.map(|s| s.centre_name).unwrap_or_default(),
+            centre,
+            currency,
+            today: state.now().date(),
             active: "",
             path: path.to_owned(),
         })
@@ -108,6 +186,57 @@ impl Page {
     /// A text with one `{name}` placeholder filled in.
     pub fn t_with(&self, key: &str, name: &str, value: &str) -> String {
         i18n::format(self.lang, key, &[(name, value)])
+    }
+
+    /// `1 200 000 so'm`.
+    pub fn money(&self, amount: &i64) -> String {
+        format!("{}\u{a0}{}", format::money(*amount), self.currency)
+    }
+
+    /// A sum without the currency, for form fields.
+    pub fn amount(&self, amount: &i64) -> String {
+        format::money(*amount)
+    }
+
+    /// `15.12.2026`.
+    pub fn date(&self, date: &Date) -> String {
+        format::date(*date)
+    }
+
+    /// Optional dates: empty when there is none.
+    pub fn date_or_empty(&self, date: &Option<Date>) -> String {
+        date.map(format::date).unwrap_or_default()
+    }
+
+    /// `2026-12-15`, for `<input type="date">`.
+    pub fn iso(&self, date: &Date) -> String {
+        format::iso_date(*date)
+    }
+
+    pub fn iso_or_empty(&self, date: &Option<Date>) -> String {
+        date.map(format::iso_date).unwrap_or_default()
+    }
+
+    /// `09:00-10:30` from the start (minutes after midnight) and the length.
+    pub fn time_range(&self, start_minute: &i64, length_minutes: &i64) -> String {
+        format!(
+            "{}\u{2013}{}",
+            format::hhmm(*start_minute),
+            format::hhmm(start_minute + length_minutes)
+        )
+    }
+
+    /// The short names of a group's weekdays, for example `Du, Ch, Ju`.
+    pub fn days(&self, weekday_bits: &i64) -> String {
+        let Some(weekdays) = Weekdays::from_bits(*weekday_bits) else {
+            return String::new();
+        };
+        let names: Vec<&str> = weekdays
+            .days()
+            .into_iter()
+            .map(|day| self.t(&format!("day.short.{day}")))
+            .collect();
+        names.join(", ")
     }
 
     pub fn version(&self) -> &'static str {
@@ -156,6 +285,49 @@ impl Page {
 /// Renders a template into an HTML response.
 pub fn render(template: impl Template) -> AppResult<Response> {
     Ok(Html(template.render()?).into_response())
+}
+
+/// `?ok=<key>` or `?err=<key>` after a redirect: a short message about what just happened.
+/// Only `notice.*` keys are shown, so a link cannot put arbitrary text on the page.
+#[derive(Deserialize, Default)]
+pub struct NoticeQuery {
+    #[serde(default)]
+    ok: Option<String>,
+    #[serde(default)]
+    err: Option<String>,
+}
+
+pub struct Notice {
+    pub text: &'static str,
+    pub is_error: bool,
+}
+
+impl NoticeQuery {
+    pub fn notice(&self, lang: Lang) -> Option<Notice> {
+        let (key, is_error) = match (&self.ok, &self.err) {
+            (_, Some(key)) => (key, true),
+            (Some(key), None) => (key, false),
+            (None, None) => return None,
+        };
+        (key.starts_with("notice.") && i18n::has(key)).then(|| Notice {
+            text: i18n::get(lang, key),
+            is_error,
+        })
+    }
+}
+
+/// A redirect to `path` that shows the `notice.<key>` message there.
+pub fn redirect_ok(path: &str, key: &str) -> Response {
+    Redirect::to(&format!("{path}?ok=notice.{key}")).into_response()
+}
+
+pub fn redirect_err(path: &str, key: &str) -> Response {
+    Redirect::to(&format!("{path}?err=notice.{key}")).into_response()
+}
+
+/// Checkboxes send their field only when ticked.
+pub fn ticked(value: &Option<String>) -> bool {
+    value.is_some()
 }
 
 // ---------------------------------------------------------------------------------- language
@@ -241,6 +413,29 @@ pub async fn forbidden(state: &AppState, user: &CurrentUser) -> Response {
 #[template(path = "not_found.html")]
 struct NotFoundPage {
     p: Page,
+}
+
+/// The 404 page for a logged-in user, for example a student id that does not exist.
+pub async fn not_found_page(state: &AppState, user: &CurrentUser) -> AppResult<Response> {
+    let p = Page::for_user(state, user, "", "/").await?;
+    Ok((StatusCode::NOT_FOUND, render(NotFoundPage { p })?).into_response())
+}
+
+/// One option of a `<select>`.
+pub struct Choice {
+    pub value: String,
+    pub label: String,
+    pub selected: bool,
+}
+
+impl Choice {
+    pub fn new(value: impl ToString, label: impl Into<String>, selected: bool) -> Choice {
+        Choice {
+            value: value.to_string(),
+            label: label.into(),
+            selected,
+        }
+    }
 }
 
 async fn not_found(State(state): State<AppState>, jar: CookieJar) -> AppResult<Response> {
